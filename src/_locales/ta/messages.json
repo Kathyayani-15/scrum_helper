@@ -1,0 +1,667 @@
+{
+    "appName": {
+        "message": "Scrum Helper"
+    },
+    "appDescription": {
+        "message": "தேர்ந்தெடுக்கப்பட்ட காலப்பகுதிக்கான உங்கள் Git செயல்பாட்டைத் தானாகவே பெற்று, உங்கள் மேம்பாட்டு முன்னேற்றத்தைப் புகாரளியுங்கள்."
+    },
+    "disableLabel": {
+        "message": "முடக்கு"
+    },
+    "enableLabel": {
+        "message": "இயக்கு"
+    },
+    "projectNameLabel": {
+        "message": "திட்டப் பெயர் (மின்னஞ்சல் தலைப்பில் பயன்படுத்தப்படும்)"
+    },
+    "projectNamePlaceholder": {
+        "message": "உங்கள் திட்டப் பெயரை உள்ளிடவும்"
+    },
+    "githubUsernameLabel": {
+        "message": "உங்கள் GitHub பயனர்பெயர்"
+    },
+    "gitlabUsernameLabel": {
+        "message": "உங்கள் GitLab பயனர்பெயர்"
+    },
+    "githubUsernamePlaceholder": {
+        "message": "உங்கள் பங்களிப்புகளை பெற தேவையானது"
+    },
+    "contributionsLabel": {
+        "message": "பங்களிப்புகளை பெற காலகட்டம்:"
+    },
+    "last1DayLabel": {
+        "message": "முந்தைய நாள்"
+    },
+    "lastWeekLabel": {
+        "message": "கடந்த வாரம்"
+    },
+    "startDateLabel": {
+        "message": "தொடக்கம்:"
+    },
+    "endDateLabel": {
+        "message": "முடிவு:"
+    },
+    "showOpenClosedLabel": {
+        "message": "PR லேபல்களைக் காட்டு"
+    },
+    "blockersLabel": {
+        "message": "உங்கள் முன்னேற்றத்தை தடுப்பது என்ன?"
+    },
+    "blockersPlaceholder": {
+        "message": "உங்கள் காரணத்தை உள்ளிடவும்"
+    },
+    "scrumReportLabel": {
+        "message": "Scrum அறிக்கை"
+    },
+    "generateReportButton": {
+        "message": "உருவாக்கு"
+    },
+    "copyReportButton": {
+        "message": "நகலெடு"
+    },
+    "insertInEmailButton": {
+        "message": "மின்னஞ்சலில் செருகு"
+    },
+    "insertToEmailFailedError": {
+        "message": "அறிக்கையைச் செருக மின்னஞ்சல் தாவலைத் திறக்கவும்"
+    },
+    "settingsOrgNameLabel": {
+        "message": "நிறுவன பெயர்"
+    },
+    "settingsOrgNamePlaceholder": {
+        "message": "நிறுவன பெயரை உள்ளிடவும்"
+    },
+    "setButton": {
+        "message": "அமை"
+    },
+    "githubTokenLabel": {
+        "message": "உங்கள் GitHub டோக்கன்"
+    },
+    "githubTokenPlaceholder": {
+        "message": "அங்கீகரிக்கப்பட்ட கோரிக்கைகளுக்கு தேவையானது"
+    },
+    "githubTokenTooltip": {
+        "message": "GitHub டோக்கன் சேர்க்க ஏன் பரிந்துரைக்கப்படுகிறது? Scrum Helper GitHub டோக்கன் இல்லாமலும் செயல்படும், ஆனால் சிறந்த அனுபவத்திற்காக தனிப்பட்ட அணுகல் டோக்கன் சேர்க்க பரிந்துரைக்கப்படுகிறது."
+    },
+    "gitlabTokenLabel": {
+        "message": "உங்கள் GitLab டோக்கன்"
+    },
+    "gitlabTokenPlaceholder": {
+        "message": "தனிப்பட்ட திட்டங்களை அணுக தேவையானது"
+    },
+    "gitlabTokenTooltip": {
+        "message": "GitLab டோக்கன் சேர்க்க ஏன் பரிந்துரைக்கப்படுகிறது? Scrum Helper பொது திட்டங்களுக்கு GitLab டோக்கன் இல்லாமலும் செயல்படும், ஆனால் சிறந்த அனுபவத்திற்காக தனிப்பட்ட அணுகல் டோக்கன் சேர்க்க பரிந்துரைக்கப்படுகிறது."
+    },
+    "showCommitsLabel": {
+        "message": "திறந்த PR / வரைவு PR களில் commits காட்டு"
+    },
+    "showCommitsTooltip": {
+        "message": "GitHub டோக்கன் தேவை, அமைப்புகளில் சேர்க்கவும்."
+    },
+    "onlyIssuesLabel": {
+        "message": "அறிக்கையில் சிக்கல்களை மட்டும் சேர்"
+    },
+    "onlyIssuesTooltip": {
+        "message": "தேர்ந்தெடுக்கப்பட்டால், அறிக்கையில் பயனரால் உருவாக்கப்பட்ட அல்லது ஒதுக்கப்பட்ட சிக்கல்கள் மட்டுமே இருக்கும்."
+    },
+    "onlyPRsLabel": {
+        "message": "அறிக்கையில் PR களை மட்டும் சேர்"
+    },
+    "onlyPRsTooltip": {
+        "message": "தேர்ந்தெடுக்கப்பட்டால், அறிக்கையில் பயனரால் உருவாக்கப்பட்ட PR கள் மட்டுமே இருக்கும். மதிப்பாய்வு செய்யப்பட்ட PR கள் விலக்கப்படும்."
+    },
+    "cacheTTLLabel": {
+        "message": "தற்காலிக சேமிப்பு TTL ஐ உள்ளிடவும்"
+    },
+    "cacheTTLUnit": {
+        "message": "(நிமிடங்களில்)"
+    },
+    "cacheTTLPlaceholder": {
+        "message": "தற்காலிக சேமிப்பு TTL ஐ நிமிடங்களில் உள்ளிடவும் (இயல்புநிலை: 10 நிமிடங்கள்)"
+    },
+    "refreshDataButton": {
+        "message": "தரவை புதுப்பி (தற்காலிக சேமிப்பை புறக்கணி)"
+    },
+    "refreshDataInfo": {
+        "message": "புதிய தரவை உடனடியாக பெற இந்த பொத்தானை பயன்படுத்தவும்."
+    },
+    "noteTitle": {
+        "message": "குறிப்பு:"
+    },
+    "viewCodeButton": {
+        "message": "குறியீட்டைக் காண்"
+    },
+    "reportIssueButton": {
+        "message": "சிக்கலை அறிவி"
+    },
+    "repoFilterLabel": {
+        "message": "களஞ்சியங்களால் வடிகட்டு"
+    },
+    "enableFilteringLabel": {
+        "message": "வடிகட்டலை இயக்கு"
+    },
+    "tokenRequiredWarning": {
+        "message": "களஞ்சியங்களை வடிகட்ட GitHub டோக்கன் தேவை. அமைப்புகளில் ஒன்றை சேர்க்கவும்."
+    },
+    "tokenRequiredShowCommitsWarning": {
+        "message": "திறந்த அல்லது வரைவு PR களில் commits காட்ட GitHub டோக்கன் தேவை. அமைப்புகளில் ஒன்றை சேர்க்கவும்."
+    },
+    "repoSearchPlaceholder": {
+        "message": "சேர்க்க களஞ்சியத்தை தேடவும்..."
+    },
+    "repoPlaceholder": {
+        "message": "களஞ்சியங்கள் தேர்ந்தெடுக்கப்படவில்லை (அனைத்தும் சேர்க்கப்படும்)"
+    },
+    "repoCountNone": {
+        "message": "0 களஞ்சியங்கள் தேர்ந்தெடுக்கப்பட்டன"
+    },
+    "repoCount": {
+        "message": "$1 களஞ்சியங்கள் தேர்ந்தெடுக்கப்பட்டன"
+    },
+    "clearAllBtn": {
+        "message": "அனைத்தையும் அழி"
+    },
+    "repoLoading": {
+        "message": "களஞ்சியங்கள் ஏற்றப்படுகின்றன..."
+    },
+    "repoLoaded": {
+        "message": "$1 களஞ்சியங்கள் ஏற்றப்பட்டன."
+    },
+    "repoNotFound": {
+        "message": "களஞ்சியங்கள் எதுவும் கிடைக்கவில்லை"
+    },
+    "repoRefetching": {
+        "message": "களஞ்சியங்கள் மீண்டும் பெறப்படுகின்றன..."
+    },
+    "repoLoadFailed": {
+        "message": "களஞ்சியங்களை ஏற்றுவதில் தோல்வி."
+    },
+    "repoTokenPrivate": {
+        "message": "டோக்கன் தவறானது அல்லது தனிப்பட்ட களஞ்சியங்களுக்கான உரிமைகள் இல்லை."
+    },
+    "repoRefetchFailed": {
+        "message": "களஞ்சியங்களை மீண்டும் பெறுவதில் தோல்வி."
+    },
+    "orgSetMessage": {
+        "message": "நிறுவனம் வெற்றிகரமாக அமைக்கப்பட்டது."
+    },
+    "orgClearedMessage": {
+        "message": "நிறுவனம் அழிக்கப்பட்டது. அனைத்து செயல்பாடுகளையும் பெற 'உருவாக்கு' என்பதை கிளிக் செய்யவும்."
+    },
+    "orgNotFoundMessage": {
+        "message": "GitHub இல் நிறுவனம் கிடைக்கவில்லை."
+    },
+    "orgValidationErrorMessage": {
+        "message": "நிறுவனத்தை சரிபார்க்கும்போது பிழை."
+    },
+    "refreshingButton": {
+        "message": "புதுப்பிக்கிறது..."
+    },
+    "cacheClearFailed": {
+        "message": "தற்காலிக சேமிப்பை அழிப்பதில் தோல்வி."
+    },
+    "madeWithLoveBy": {
+        "message": "❤️ உடன் உருவாக்கியவர்"
+    },
+    "generatingButton": {
+        "message": "உருவாக்குகிறது..."
+    },
+    "copiedButton": {
+        "message": "நகலெடுக்கப்பட்டது!"
+    },
+    "orgChangedMessage": {
+        "message": "நிறுவனம் மாற்றப்பட்டது. GitHub செயல்பாடுகளை பெற 'உருவாக்கு' பொத்தானை கிளிக் செய்யவும்."
+    },
+    "cacheClearedMessage": {
+        "message": "தற்காலிக சேமிப்பு வெற்றிகரமாக அழிக்கப்பட்டது. புதிய தரவை பெற «உருவாக்கு» என்பதை கிளிக் செய்யவும்."
+    },
+    "cacheExpiredMessage": {
+        "message": "தற்காலிக சேமிப்பு காலாவதியானது. புதிய தரவை பெற «உருவாக்கு» என்பதை கிளிக் செய்யவும்."
+    },
+    "cacheClearedButton": {
+        "message": "தற்காலிக சேமிப்பு அழிக்கப்பட்டது!"
+    },
+    "extensionDisabledMessage": {
+        "message": "நீட்டிப்பு முடக்கப்பட்டுள்ளது. Scrum அறிக்கைகளை உருவாக்க விருப்பங்களில் இருந்து இயக்கவும்."
+    },
+    "notePoint1": {
+        "message": "Pull requests உங்களது மட்டுமல்ல, எந்தவொரு பங்களிப்பாளரின் சமீபத்திய மதிப்பாய்வு செயல்பாட்டின் அடிப்படையில் பெறப்படுகின்றன. பகிர்வதற்கு முன்பு உங்கள் பணியை துல்லியமாக பிரதிபலிக்கிறதா என்பதை உறுதிப்படுத்த உருவாக்கப்பட்ட SCRUM அறிக்கையை மதிப்பாய்வு செய்து சரிசெய்யவும்."
+    },
+    "noteSeeIssue": {
+        "message": "இந்த சிக்கலைப் பாருங்கள்"
+    },
+    "platformLabel": {
+        "message": "தளம்"
+    },
+    "usernameLabel": {
+        "message": "உங்கள் பயனர்பெயர்"
+    },
+    "onlyRevPRsLabel": {
+        "message": "அறிக்கையில் மதிப்பாய்வு செய்யப்பட்ட PR களை மட்டும் சேர்"
+    },
+    "onlyRevPRsTooltip": {
+        "message": "தேர்ந்தெடுக்கப்பட்டால், அறிக்கையில் நீங்கள் மதிப்பாய்வு செய்த PR கள் மட்டுமே இருக்கும்."
+    },
+    "onlyMergedPRsLabel": {
+        "message": "இணைக்கப்பட்ட பிஆர்களை மட்டும் அறிக்கையில் சேர்க்கவும்"
+    },
+    "onlyMergedPRsTooltip": {
+        "message": "தேர்ந்தெடுக்கப்பட்டால், அறிக்கை இணைக்கப்பட்ட பிஆர்களை மட்டுமே உள்ளடக்கும். ஒரு GitHub டோக்கன் தேவை."
+    },
+    "tokenRequiredMergedPRsWarning": {
+        "message": "இணைக்கப்பட்ட பிஆர்கள் மூலம் வடிகட்ட ஒரு GitHub டோக்கன் தேவை. அமைப்புகளில் ஒன்றைச் சேர்க்கவும்."
+    },
+    "usernameRequiredError": {
+        "message": "அறிக்கையை உருவாக்க உங்கள் பயனர்பெயரை உள்ளிடவும்."
+    },
+    "unknownPlatformError": {
+        "message": "அறியப்படாத தளம் தேர்ந்தெடுக்கப்பட்டது."
+    },
+    "gitlabFetchingError": {
+        "message": "GitLab தரவை எடுக்கும்போது பிழை ஏற்பட்டது."
+    },
+    "reportGenerationError": {
+        "message": "அறிக்கையை உருவாக்கும்போது பிழை ஏற்பட்டது."
+    },
+    "githubUserNotFoundError": {
+        "message": "GitHub பயனர் \"$1\" கண்டறியப்படவில்லை."
+    },
+    "githubUserValidationError": {
+        "message": "GitHub பயனரைச் சரிபார்ப்பதில் பிழை: $1 $2"
+    },
+    "invalidOrgOrRepoFilterError": {
+        "message": "நிறுவனம் அல்லது களஞ்சியங்களை அணுக முடியவில்லை - நிறுவனப் பெயர், களஞ்சிய வடிகட்டி மற்றும் டோக்கன் அனுமதிகளைச் சரிபார்க்கவும்."
+    },
+    "invalidSearchQueryError": {
+        "message": "தவறான தேடல் அல்லது தேதி வரம்பு. வடிவத்தை சரிபார்த்து மீண்டும் முயற்சிக்கவும்."
+    },
+    "githubIssuesFetchError": {
+        "message": "GitHub சிக்கல்களை எடுப்பதில் பிழை: $1 $2"
+    },
+    "githubPRReviewFetchError": {
+        "message": "GitHub PR மதிப்பாய்வு தரவை எடுப்பதில் பிழை: $1 $2"
+    },
+    "githubUserFetchError": {
+        "message": "GitHub பயனர் தரவை எடுப்பதில் பிழை: $1 $2"
+    },
+    "invalidTokenError": {
+        "message": "தவறான அல்லது காலாவதியான GitHub டோக்கன். Scrum Helper அமைப்புகளில் உங்கள் டோக்கனைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்."
+    },
+    "displayModeNotice": {
+        "message": "அடுத்த துவக்கத்தில் நீட்டிப்பு $1 பயன்முறையில் திறக்கும்."
+    },
+    "repoFilteringGithubOnly": {
+        "message": "தொகுப்பு வடிகட்டுதல் GitHubக்கு மட்டுமே கிடைக்கும்."
+    },
+    "repoLoadingGithubOnly": {
+        "message": "தொகுப்பு ஏற்றுதல் GitHubக்கு மட்டுமே கிடைக்கும்."
+    },
+    "repoFetchingGithubOnly": {
+        "message": "தொகுப்பு மீட்டெடுப்பு GitHubக்கு மட்டுமே கிடைக்கும்."
+    },
+    "loadingReposAutomatically": {
+        "message": "தொகுப்புகள் தானாகவே ஏற்றப்படுகின்றன..."
+    },
+    "gitlabUserFetchError": {
+        "message": "GitLab பயனரை எடுப்பதில் பிழை: $1 $2"
+    },
+    "gitlabUserNotFoundError": {
+        "message": "GitLab பயனர் '$1' கண்டறியப்படவில்லை."
+    },
+    "gitlabMembershipError": {
+        "message": "GitLab உறுப்பினர் திட்டங்களை எடுப்பதில் பிழை: $1 $2"
+    },
+    "gitlabContributedError": {
+        "message": "GitLab பங்களிப்பு திட்டங்களை எடுப்பதில் பிழை: $1 $2"
+    },
+    "usernameMissingError": {
+        "message": "பயனர்பெயர் தேவை."
+    },
+    "generateReportTooltip": {
+        "message": "Ctrl+G"
+    },
+    "copyReportTooltip": {
+        "message": "Ctrl+Shift+Y"
+    },
+    "generatingReportNotification": {
+        "message": "அறிக்கை உருவாக்கப்படுகிறது..."
+    },
+    "copyingReportNotification": {
+        "message": "அறிக்கை நகலெடுக்கப்படுகிறது..."
+    },
+    "copiedReportNotification": {
+        "message": "அறிக்கை நகலெடுக்கப்பட்டது!"
+    },
+    "insertInEmailTooltip": {
+        "message": "Ctrl+Shift+M"
+    },
+    "insertingInEmailNotification": {
+        "message": "அறிக்கையை மின்னஞ்சலில் செருகுகிறது..."
+    },
+    "insertedInEmailNotification": {
+        "message": "அறிக்கை மின்னஞ்சலில் செருகப்பட்டது!"
+    },
+    "rateLimitError": {
+        "message": "GitHub API விகித வரம்பு மீறப்பட்டது. பின்னர் மீண்டும் முயற்சிக்கவும் அல்லது Scrum Helper அமைப்புகளில் உங்கள் GitHub டோக்கனை சேர்க்கவும்/சரிபார்க்கவும்."
+    },
+    "rateLimitWarningMessage": {
+        "message": "GitHub விகித வரம்பு காரணமாக சில தரவுகள் విடுபட்டிருக்கலாம். அமைப்புகளில் உங்கள் GitHub டோக்கனை சேர்க்கவும் அல்லது சரிபார்க்கவும்."
+    },
+    "projectNameTooltip": {
+        "message": "இந்த திட்டப் பெயர் உங்கள் மின்னஞ்சல் தலைப்பில் \"[Scrum] திட்டப் பெயர் - தேதி\" என தோன்றும். தவிர்க்க காலியாக விடவும்.",
+        "description": "Tooltip explaining how the project name is used in the email subject."
+    },
+    "gitlabUsernamePlaceholder": {
+        "message": "உங்கள் பங்களிப்புகளைப் பெற தேவைப்படுகிறது",
+        "description": "Placeholder text for the GitLab username input."
+    },
+    "codebergUsernameLabel": {
+        "message": "உங்கள் Codeberg பயனர்பெயர்",
+        "description": "Label for the Codeberg username input field."
+    },
+    "codebergUsernamePlaceholder": {
+        "message": "உங்கள் பங்களிப்புகளைப் பெற தேவைப்படுகிறது",
+        "description": "Placeholder text for the Codeberg username input."
+    },
+    "dropdownGithubUsernamePlaceholder": {
+        "message": "GitHub பயனர்பெயர்",
+        "description": "Placeholder text for the GitHub username dropdown input."
+    },
+    "dropdownGitlabUsernamePlaceholder": {
+        "message": "GitLab பயனர்பெயர்",
+        "description": "Placeholder text for the GitLab username dropdown input."
+    },
+    "dropdownCodebergUsernamePlaceholder": {
+        "message": "Codeberg பயனர்பெயர்",
+        "description": "Placeholder text for the Codeberg username dropdown input."
+    },
+    "showOpenClosedTooltip": {
+        "message": "தேர்ந்தெடுக்கப்பட்டால், PRகள் மற்றும் சிக்கல்களுக்கான நிலை லேபிள்களை அறிக்கை காண்பிக்கும் (எ.கா. திறந்த, வரைவு, இணைக்கப்பட்டது, மூடப்பட்டது)."
+    },
+    "advancedFiltersLabel": {
+        "message": "மேம்பட்ட விருப்பங்கள்",
+        "description": "Heading for the advanced report options."
+    },
+    "orgNameTooltip": {
+        "message": "எந்த நிறுவனத்தின் GitHub செயல்பாடு? நிறுவனத்தின் பெயரை உள்ளிடவும். அனைத்து நிறுவனங்களுக்கும் காலியாக விடவும். பல நிறுவனங்களை கமாவால் பிரிக்கலாம்.",
+        "description": "Tooltip explaining the GitHub organization filter."
+    },
+    "gitlabOrgNamePlaceholder": {
+        "message": "குழுவின் பெயரை உள்ளிடவும்",
+        "description": "Placeholder for the GitLab group name input."
+    },
+    "settingsGroupNameLabel": {
+        "message": "உங்கள் குழுவின் பெயர்",
+        "description": "Label for the GitLab group name input."
+    },
+    "gitlabOrgNameTooltip": {
+        "message": "எந்த குழுவின் GitLab செயல்பாடு? குழுவின் பெயரை உள்ளிடவும். அனைத்து குழுக்களுக்கும் காலியாக விடவும்.",
+        "description": "Tooltip explaining the GitLab group filter."
+    },
+    "codebergTokenLabel": {
+        "message": "உங்கள் Codeberg டோக்கன்",
+        "description": "Label for the Codeberg token input."
+    },
+    "codebergTokenPlaceholder": {
+        "message": "தனிப்பட்ட திட்டங்களை அணுக தேவைப்படுகிறது",
+        "description": "Placeholder for the Codeberg token input."
+    },
+    "codebergTokenTooltip": {
+        "message": "<b>Codeberg டோக்கனை ஏன் சேர்க்க வேண்டும்?</b><br>Scrum Helper பொது திட்டங்களுக்கு டோக்கன் இல்லாமல் செயல்படும், ஆனால் தனிப்பட்ட டோக்கன் தனிப்பட்ட களஞ்சியங்களை அணுக உதவுகிறது. டோக்கன்கள் பரந்த கணக்கு அணுகலை வழங்கக்கூடும், எனவே தேவையான குறுகிய நோக்கங்களையும் களஞ்சிய அணுகலையும் மட்டும் தேர்ந்தெடுக்கவும்.<br><br><b>டோக்கனை பெறுவது எப்படி:</b><br>1. <a href=\"https://codeberg.org/user/settings/applications\" target=\"_blank\" rel=\"noopener noreferrer\">Codeberg பயன்பாட்டு அமைப்புகளுக்கு</a> செல்லவும்<br>2. \"புதிய டோக்கனை உருவாக்கு\" என்பதைக் கிளிக் செய்யவும்<br>3. நகலெடுத்து இங்கே ஒட்டவும்<br><i>இதை ரகசியமாக வைத்திருங்கள்!</i>",
+        "description": "Tooltip for Codeberg token explaining why it's needed."
+    },
+    "codebergApiBaseUrlLabel": {
+        "message": "Codeberg API அடிப்படை URL",
+        "description": "Label for the Codeberg API Base URL input."
+    },
+    "codebergApiBaseUrlPlaceholder": {
+        "message": "https://codeberg.org/api/v1",
+        "description": "Placeholder for the Codeberg API Base URL input."
+    },
+    "showCommitsTooltipGitLab": {
+        "message": "GitLab டோக்கன் தேவை, அதை அமைப்புகளில் சேர்க்கவும்."
+    },
+    "showCommitsTooltipCodeberg": {
+        "message": "Codeberg டோக்கன் தேவை, அதை அமைப்புகளில் சேர்க்கவும்."
+    },
+    "cacheTTLTooltip": {
+        "message": "தேவையற்ற அழைப்புகளைத் தவிர்க்க தரவை தற்காலிகமாக சேமிக்கிறோம். இயல்பாக 10 நிமிடங்களில் காலாவதியாகும்.",
+        "description": "Tooltip explaining cache lifetime and manual refresh."
+    },
+    "tokenRequiredGitlabWarning": {
+        "message": "களஞ்சியங்களை வடிகட்ட GitLab டோக்கன் தேவை. தயவுசெய்து அமைப்புகளில் சேர்க்கவும்.",
+        "description": "Warning message shown when GitLab repo filtering is enabled without a token."
+    },
+    "tokenRequiredNextPlansWarning": {
+        "message": "ஒதுக்கப்பட்ட சிக்கல்களைப் பெற GitHub டோக்கன் தேவை. தயவுசெய்து அமைப்புகளில் சேர்க்கவும்.",
+        "description": "Warning message shown when next plans is enabled without a token."
+    },
+    "tokenRequiredNextPlansWarningCodeberg": {
+        "message": "ஒதுக்கப்பட்ட சிக்கல்களைப் பெற Codeberg டோக்கன் தேவை. தயவுசெய்து அமைப்புகளில் சேர்க்கவும்.",
+        "description": "Warning message shown when next plans is enabled without a token on Codeberg."
+    },
+    "tokenRequiredNextPlansWarningGitLab": {
+        "message": "ஒதுக்கப்பட்ட சிக்கல்களைப் பெற GitLab டோக்கன் தேவை. தயவுசெய்து அமைப்புகளில் சேர்க்கவும்.",
+        "description": "Warning message shown when next plans is enabled without a token on GitLab."
+    },
+    "onlyPrsRequiredShowCommitsWarning": {
+        "message": "கம்மிட்களைக் காட்ட 'திறந்த/வரைவு PRகளை அறிக்கையில் சேர்க்கவும்' என்பதைத் தேர்ந்தெடுக்கவும்."
+    },
+    "regenerateNoticeText": {
+        "message": "விருப்பம் மாற்றப்பட்டது. மாற்றங்களைப் பயன்படுத்த அறிக்கையை மீண்டும் உருவாக்கவும்."
+    },
+    "tokenRequiredShowCommitsWarningGitLab": {
+        "message": "திறந்த அல்லது வரைவு MRகளில் கம்மிட்களைக் காட்ட GitLab டோக்கன் தேவை.",
+        "description": "Warning message shown when show commits is enabled without a token."
+    },
+    "tokenRequiredShowCommitsWarningCodeberg": {
+        "message": "திறந்த அல்லது வரைவு PRகளில் கம்மிட்களைக் காட்ட Codeberg டோக்கன் தேவை.",
+        "description": "Warning message shown when show commits is enabled without a token on Codeberg."
+    },
+    "selectPlatformPlaceholder": {
+        "message": "தளத்தைத் தேர்ந்தெடுக்கவும்",
+        "description": "Placeholder text displayed when no platform is selected."
+    },
+    "selectPlatformWarning": {
+        "message": "முதலில் ஒரு தளத்தைத் தேர்ந்தெடுக்கவும்",
+        "description": "Warning message when trying to generate report without selecting any platform."
+    },
+    "githubUsernameRequiredError": {
+        "message": "உங்கள் GitHub பயனர்பெயரை உள்ளிடவும்",
+        "description": "Error shown when GitHub username is missing."
+    },
+    "gitlabUsernameRequiredError": {
+        "message": "உங்கள் GitLab பயனர்பெயரை உள்ளிடவும்",
+        "description": "Error shown when GitLab username is missing."
+    },
+    "codebergUsernameRequiredError": {
+        "message": "உங்கள் Codeberg பயனர்பெயரை உள்ளிடவும்",
+        "description": "Error shown when Codeberg username is missing."
+    },
+    "errorLabel": {
+        "message": "பிழை",
+        "description": "Prefix for repository fetch error messages; punctuation is added by the caller."
+    },
+    "codebergUserFetchError": {
+        "message": "Codeberg பயனரைப் பெறுவதில் பிழை: $1 $2",
+        "description": "Error when fetching Codeberg user fails. $1=status, $2=statusText"
+    },
+    "codebergUserNotFoundError": {
+        "message": "Codeberg பயனர் \"$1\" கிடைக்கவில்லை.",
+        "description": "Error when Codeberg user is not found. $1=username"
+    },
+    "codebergUserValidationError": {
+        "message": "Codeberg பயனரைச் சரிபார்ப்பதில் பிழை: $1 $2",
+        "description": "Error when validating Codeberg user fails. $1=status, $2=statusText"
+    },
+    "reportAlreadyInserted": {
+        "message": "அறிக்கை ஏற்கனவே செருகப்பட்டுவிட்டது!",
+        "description": "Notification shown when the report has already been inserted in the current session."
+    },
+    "includeBlockersLabel": {
+        "message": "அறிக்கையில் தடைகளைச் சேர்க்கவும்",
+        "description": "Label for checkbox to include blockers in the scrum report."
+    },
+    "includeBlockersTooltip": {
+        "message": "தேர்ந்தெடுக்கப்பட்டால், அறிக்கை தடைகள் பிரிவை உள்ளடக்கும்.",
+        "description": "Tooltip text explaining the include blockers option."
+    },
+    "includeNextPlansLabel": {
+        "message": "மின்னஞ்சல் கேள்வி 2ல் ஒதுக்கப்பட்ட திறந்த சிக்கல்களைச் சேர்க்கவும்",
+        "description": "Label for checkbox to include next plans in second question of report."
+    },
+    "includeNextPlansTooltip": {
+        "message": "அவற்றைத் தேர்ந்தெடுத்து மின்னஞ்சலில் கேள்வி 2ல் சேர்க்கவும். GitHub டோக்கன் தேவை.",
+        "description": "Tooltip text explaining the include next plans option."
+    },
+    "includeNextPlansTooltipCodeberg": {
+        "message": "அவற்றைத் தேர்ந்தெடுத்து மின்னஞ்சலில் கேள்வி 2ல் சேர்க்கவும். Codeberg டோக்கன் தேவை.",
+        "description": "Tooltip text explaining the include next plans option for Codeberg."
+    },
+    "includeNextPlansTooltipGitLab": {
+        "message": "அவற்றைத் தேர்ந்தெடுத்து மின்னஞ்சலில் கேள்வி 2ல் சேர்க்கவும். GitLab டோக்கன் தேவை.",
+        "description": "Tooltip text explaining the include next plans option on GitLab."
+    },
+    "fetchingIssuesSpinner": {
+        "message": "உங்களுக்கு ஒதுக்கப்பட்ட சிக்கல்கள் பெறப்படுகின்றன...",
+        "description": "Loading message shown when fetching assigned issues."
+    },
+    "noIssuesFound": {
+        "message": "ஒதுக்கப்பட்ட திறந்த சிக்கல்கள் எதுவும் கிடைக்கவில்லை",
+        "description": "Empty state message for assigned issues."
+    },
+    "githubTokenRequiredNextPlans": {
+        "message": "சிக்கல்களைப் பெற GitHub டோக்கன் தேவை. அமைப்புகளில் சேர்க்கவும்.",
+        "description": "Error message when no token is present."
+    },
+    "gitlabTokenRequiredNextPlans": {
+        "message": "சிக்கல்களைப் பெற GitLab டோக்கன் தேவை. அமைப்புகளில் சேர்க்கவும்.",
+        "description": "Error message when no token is present on GitLab."
+    },
+    "failedToFetchIssues": {
+        "message": "ஒதுக்கப்பட்ட சிக்கல்களைப் பெறுவதில் தோல்வி.",
+        "description": "Error message when fetching fails."
+    },
+    "repoFilterTooltip": {
+        "message": "GitHub டோக்கன் தேவை.<br>பட்டியலை புதுப்பிக்க,<br>'தரவைப் புதுப்பி' பொத்தானைக் கிளிக் செய்யவும்.",
+        "description": "Tooltip message displayed for GitHub repository filter option."
+    },
+    "repoFilterTooltipGitLab": {
+        "message": "GitLab டோக்கன் தேவை.<br>பட்டியலை புதுப்பிக்க,<br>'தரவைப் புதுப்பி' பொத்தானைக் கிளிக் செய்யவும்.",
+        "description": "Tooltip message displayed for GitLab repository filter option."
+    },
+    "smtpSenderEmailLabel": {
+        "message": "அனுப்புநர் மின்னஞ்சல்"
+    },
+    "smtpSenderEmailPlaceholder": {
+        "message": "sender@example.com"
+    },
+    "smtpHostLabel": {
+        "message": "SMTP ஹோஸ்ட்"
+    },
+    "smtpHostPlaceholder": {
+        "message": "smtp.example.com"
+    },
+    "smtpPortLabel": {
+        "message": "SMTP போர்ட்"
+    },
+    "smtpPortPlaceholder": {
+        "message": "587"
+    },
+    "smtpUsernameLabel": {
+        "message": "SMTP பயனர்பெயர்"
+    },
+    "smtpUsernamePlaceholder": {
+        "message": "username@example.com"
+    },
+    "smtpPasswordLabel": {
+        "message": "SMTP கடவுச்சொல்"
+    },
+    "smtpPasswordPlaceholder": {
+        "message": "உங்கள் SMTP கடவுச்சொல்லை உள்ளிடவும்"
+    },
+    "smtpRecipientsLabel": {
+        "message": "பெறுநர்கள்"
+    },
+    "smtpRecipientsPlaceholder": {
+        "message": "recipient1@example.com, recipient2@example.com"
+    },
+    "smtpGmailHint": {
+        "message": "Gmail க்கு, சாதாரண கடவுச்சொல்லுக்குப் பதிலாக ஆப் கடவுச்சொல்லைப் பயன்படுத்த வேண்டும்."
+    },
+    "smtpSecurityWarning": {
+        "message": "குறிப்பு: உங்கள் கடவுச்சொல் குறியாக்கம் செய்யப்படாமல் சேமிக்கப்படுகிறது. உங்கள் சாதனம் பாதுகாப்பாக இருப்பதை உறுதிசெய்யவும்."
+    },
+    "smtpMissingFieldsError": {
+        "message": "முதலில் அனைத்து அஞ்சல் அமைப்புகளையும் உள்ளமைக்கவும்."
+    },
+    "smtpInvalidEmailError": {
+        "message": "தவறான மின்னஞ்சல் முகவரி: $1"
+    },
+    "smtpSendSuccess": {
+        "message": "அறிக்கை மின்னஞ்சல் வழியாக வெற்றிகரமாக அனுப்பப்பட்டது!"
+    },
+    "smtpPartialSuccess": {
+        "message": "$1/$2 பேருக்கு அனுப்பப்பட்டது; தோல்வி: $3"
+    },
+    "smtpSendFailed": {
+        "message": "மின்னஞ்சல் அனுப்புவதில் தோல்வி: "
+    },
+    "smtpSendError": {
+        "message": "ஒரு பிழை ஏற்பட்டது: "
+    },
+    "sendingButton": {
+        "message": "அனுப்பப்படுகிறது..."
+    },
+    "sendEmailButton": {
+        "message": "மின்னஞ்சல் அனுப்பு"
+    },
+    "mailSettingsTitle": {
+        "message": "அஞ்சல் அமைப்புகள்"
+    },
+    "sentButton": {
+        "message": "அனுப்பப்பட்டது"
+    },
+    "homeTitle": {
+        "message": "முகப்பு"
+    },
+    "settingsTitle": {
+        "message": "அமைப்புகள்"
+    },
+    "extensionSettingsHeading": {
+        "message": "நீட்டிப்பு அமைப்புகள்",
+        "description": "Heading for general extension settings section."
+    },
+    "displayModeLabel": {
+        "message": "காட்சி முறை",
+        "description": "Label for the extension display mode selector."
+    },
+    "displayModeTooltip": {
+        "message": "Scrum Helper எவ்வாறு திறக்கப்பட வேண்டும் என்பதைத் தேர்ந்தெடுக்கவும். பக்க பேனல் பக்கத்தின் அருகில் வைத்திருக்கும். பாப்அப் ஒரு மிதக்கும் சாளரத்தைத் திறக்கும்.",
+        "description": "Tooltip explaining side panel and popup display modes."
+    },
+    "smtpSenderEmailTooltip": {
+        "message": "அறிக்கை அனுப்பப்படும் மின்னஞ்சல் முகவரி."
+    },
+    "smtpHostTooltip": {
+        "message": "உங்கள் SMTP சேவையகத்தின் முகவரி (எ.கா. smtp.gmail.com)."
+    },
+    "smtpPortTooltip": {
+        "message": "SMTP சேவையக போர்ட் எண் (பொதுவாக 465 அல்லது 587)."
+    },
+    "smtpUsernameTooltip": {
+        "message": "SMTP சேவையகத்திற்கான பயனர்பெயர்."
+    },
+    "smtpPasswordTooltip": {
+        "message": "SMTP கடவுச்சொல். எச்சரிக்கை: குறியாக்கம் செய்யப்படாமல் சேமிக்கப்படுகிறது."
+    },
+    "smtpRecipientsTooltip": {
+        "message": "கமாவால் பிரிக்கப்பட்ட பெறுநர் மின்னஞ்சல் முகவரிகளின் பட்டியல்."
+    },
+    "smtpPresetsLabel": {
+        "message": "விரைவு முன்னமைவுகள்"
+    },
+    "smtpPresetsTooltip": {
+        "message": "பொதுவான மின்னஞ்சல் சேவைகளுக்கு SMTP ஹோஸ்ட் மற்றும் போர்ட்டை தானாக உள்ளமைக்க முன்னமைவைத் தேர்ந்தெடுக்கவும்."
+    }
+}

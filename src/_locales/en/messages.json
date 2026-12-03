@@ -16,32 +16,64 @@
     "description": "Label for the toggle switch to enable the extension."
   },
   "projectNameLabel": {
-    "message": "Project Name (used in email subject)",
+    "message": "Project name (used in email subject)",
     "description": "Label for the project name input field."
   },
   "projectNamePlaceholder": {
     "message": "Enter your project name",
     "description": "Placeholder text for the project name input."
   },
+  "projectNameTooltip": {
+    "message": "This project name will appear in the subject line of your email as part of: \"[Scrum] Project Name - Date\". Leave blank to skip.",
+    "description": "Tooltip explaining how the project name is used in the email subject."
+  },
   "githubUsernameLabel": {
-    "message": "Your Github Username",
+    "message": "Your GitHub username",
     "description": "Label for the GitHub username input field."
   },
   "gitlabUsernameLabel": {
-    "message": "Your GitLab Username",
+    "message": "Your GitLab username",
     "description": "Label for the GitLab username input field."
+  },
+  "gitlabUsernamePlaceholder": {
+    "message": "Required for fetching your contributions",
+    "description": "Placeholder text for the GitLab username input."
+  },
+  "codebergUsernameLabel": {
+    "message": "Your Codeberg username",
+    "description": "Label for the Codeberg username input field."
+  },
+  "codebergUsernamePlaceholder": {
+    "message": "Required for fetching your contributions",
+    "description": "Placeholder text for the Codeberg username input."
+  },
+  "dropdownGithubUsernamePlaceholder": {
+    "message": "GitHub username",
+    "description": "Placeholder text for the GitHub username dropdown input."
+  },
+  "dropdownGitlabUsernamePlaceholder": {
+    "message": "GitLab username",
+    "description": "Placeholder text for the GitLab username dropdown input."
+  },
+  "dropdownCodebergUsernamePlaceholder": {
+    "message": "Codeberg username",
+    "description": "Placeholder text for the Codeberg username dropdown input."
   },
   "githubUsernamePlaceholder": {
     "message": "Required for fetching your contributions",
     "description": "Placeholder text for the GitHub username input."
   },
   "contributionsLabel": {
-    "message": "Fetch your contributions between:",
+    "message": "Fetch your contributions:",
     "description": "Label for the date range selection."
   },
   "last1DayLabel": {
     "message": "Previous day",
     "description": "Radio button option for the last 1 day."
+  },
+  "lastWeekLabel": {
+    "message": "Previous week",
+    "description": "Radio button option for the last 7 days."
   },
   "startDateLabel": {
     "message": "From:",
@@ -52,8 +84,15 @@
     "description": "Label for the end date picker."
   },
   "showOpenClosedLabel": {
-    "message": "Show PRs Labels",
+    "message": "Show PRs labels",
     "description": "Label for the checkbox to show PR labels."
+  },
+  "showOpenClosedTooltip": {
+    "message": "If checked, the report will display status labels for PRs and issues (e.g., Open, Draft, Merged, Closed)."
+  },
+  "advancedFiltersLabel": {
+    "message": "Advanced Options",
+    "description": "Heading for the advanced report options."
   },
   "blockersLabel": {
     "message": "What is blocking you from making progress?",
@@ -64,30 +103,55 @@
     "description": "Placeholder text for the blockers input field."
   },
   "scrumReportLabel": {
-    "message": "Scrum Report"
+    "message": "Scrum report",
+    "description": "Heading for the Scrum Report section."
   },
   "generateReportButton": {
-    "message": "Generate Report",
-    "description": "Text for the 'Generate Report' button."
+    "message": "Generate",
+    "description": "Text for the 'Generate' button."
   },
   "copyReportButton": {
-    "message": "Copy Report",
-    "description": "Text for the 'Copy Report' button."
+    "message": "Copy",
+    "description": "Text for the 'Copy' button."
+  },
+  "insertInEmailButton": {
+    "message": "Insert to email",
+    "description": "Text for the 'Insert to Email' button."
+  },
+  "insertToEmailFailedError": {
+    "message": "Open an email tab (or reload the existing mail tab) to insert the report",
+    "description": "Error message shown when no active email tab can receive insert action or when the mail tab needs reload."
   },
   "settingsOrgNameLabel": {
-    "message": "Organization Name",
+    "message": "Organization name",
     "description": "Label for the organization name input in settings."
   },
   "settingsOrgNamePlaceholder": {
     "message": "Enter organization name",
     "description": "Placeholder for the organization name input."
   },
+  "orgNameTooltip": {
+    "message": "Which organization's GitHub activity? Enter the GitHub organization name to fetch activities for. Leave empty to fetch all your GitHub activities across all organizations. Multiple organizations can be separated by commas (e.g. fossasia, google). Organization name is not case-sensitive.",
+    "description": "Tooltip explaining the GitHub organization filter."
+  },
+  "gitlabOrgNamePlaceholder": {
+    "message": "Enter group name",
+    "description": "Placeholder for the GitLab group name input."
+  },
+  "settingsGroupNameLabel": {
+    "message": "Your Group Name",
+    "description": "Label for the GitLab group name input."
+  },
+  "gitlabOrgNameTooltip": {
+    "message": "Which group's GitLab activity? Enter the GitLab group name to fetch activities for. Leave empty to fetch all your GitLab activities across all groups. Multiple groups can be separated by commas. Group name is not case-sensitive.",
+    "description": "Tooltip explaining the GitLab group filter."
+  },
   "setButton": {
     "message": "Set",
     "description": "Text for the 'Set' button for the organization."
   },
   "githubTokenLabel": {
-    "message": "Your Github Token",
+    "message": "Your GitHub token",
     "description": "Label for the GitHub token input."
   },
   "githubTokenPlaceholder": {
@@ -95,11 +159,11 @@
     "description": "Placeholder for the GitHub token input."
   },
   "githubTokenTooltip": {
-    "message": "Why is it recommended to add a GitHub token? Scrum Helper works without a GitHub token, but adding a personal access token is recommended for a better experience.",
+    "message": "<b>Why is it recommended to add a GitHub token?</b><br>Scrum Helper works without a GitHub token, but adding a personal access token (classic) is recommended for a better experience. It raises your API limits, allows access to private repos (if permitted), and improves accuracy and speed. Tokens are stored locally and never sent to us and used only to fetch your git data.<br><br><b>How to obtain:</b><br>1. Go to <a href=\"https://github.com/settings/tokens\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub Developer Settings</a>.<br>2. Click \"Generate new token\", select classic token, select repo scope for private repos<br>3. Paste it here.<br><i>Keep your token secret!</i>",
     "description": "Tooltip for GitHub token explaining why it's needed."
   },
   "gitlabTokenLabel": {
-    "message": "Your GitLab Token",
+    "message": "Your GitLab token",
     "description": "Label for the GitLab token input."
   },
   "gitlabTokenPlaceholder": {
@@ -107,27 +171,58 @@
     "description": "Placeholder for the GitLab token input."
   },
   "gitlabTokenTooltip": {
-    "message": "Why is it recommended to add a GitLab token? Scrum Helper works without a GitLab token for public projects, but adding a personal access token is recommended for a better experience.",
+    "message": "<b>Why add a GitLab token?</b><br>Scrum Helper works without a token for public projects, but a personal access token enables private repos and better rate limits. Your token stays local and is only used to fetch your GitLab data.<br><br><b>How to get one:</b><br>1. Go to <a href=\"https://gitlab.com/-/profile/personal_access_tokens\" target=\"_blank\" rel=\"noopener noreferrer\">GitLab Access Tokens</a><br>2. Click \"Add new token\"<br>3. Select \"read_api\" and \"read_user\" scopes<br>4. Paste it here<br><i>Keep it secret!</i>",
     "description": "Tooltip for GitLab token explaining why it's needed."
+  },
+  "codebergTokenLabel": {
+    "message": "Your Codeberg token",
+    "description": "Label for the Codeberg token input."
+  },
+  "codebergTokenPlaceholder": {
+    "message": "Required for accessing private projects",
+    "description": "Placeholder for the Codeberg token input."
+  },
+  "codebergTokenTooltip": {
+    "message": "<b>Why add a Codeberg token?</b><br>Scrum Helper works without a token for public projects, but a personal access token enables private repos and better rate limits. Your token stays local and is only used to fetch your Codeberg data. Tokens may grant broad account access, so select the narrowest scopes and repository access needed.<br><br><b>How to get one:</b><br>1. Go to <a href=\"https://codeberg.org/user/settings/applications\" target=\"_blank\" rel=\"noopener noreferrer\">Codeberg Applications Settings</a><br>2. Click \"Generate new token\"<br>3. Copy and paste it here<br><i>Keep it secret!</i>",
+    "description": "Tooltip for Codeberg token explaining why it's needed."
+  },
+  "codebergApiBaseUrlLabel": {
+    "message": "Codeberg API base URL",
+    "description": "Label for the Codeberg API Base URL input."
+  },
+  "codebergApiBaseUrlPlaceholder": {
+    "message": "https://codeberg.org/api/v1",
+    "description": "Placeholder for the Codeberg API Base URL input."
   },
   "showCommitsLabel": {
     "message": "Show commits on open PRs/ draft PRs",
     "description": "Label for the checkbox to show commits in open PRs."
   },
   "showCommitsTooltip": {
-    "message": "Github Token required, add it in the settings."
+    "message": "If checked, the report will show commits on open or draft PRs. A GitHub token is required.",
+    "description": "Tooltip explaining that GitHub Token is required to show commits."
+},
+  "showCommitsTooltipGitLab": {
+    "message": "GitLab token required, add it in the settings."
+  },
+  "showCommitsTooltipCodeberg": {
+    "message": "Codeberg token required, add it in the settings."
   },
   "onlyIssuesLabel": {
-    "message": "Include only issues in the report"
+    "message": "Include issues in the report",
+    "description": "Label for the checkbox to only include issues in the report."
   },
   "onlyIssuesTooltip": {
-    "message": "If checked, the report will only include issues created or assigned to the user."
+    "message": "If checked, the report will include issues created or assigned to the user.",
+    "description": "Tooltip explaining what checking the only issues checkbox does."
   },
   "onlyPRsLabel": {
-    "message": "Include only PRs in the report"
+    "message": "Include PRs in the report",
+    "description": "Label for the checkbox to only include PRs in the report."
   },
   "onlyPRsTooltip": {
-    "message": "If checked, the report will only include PRs created by the user. Reviewed PRs will be excluded."
+    "message": "Include open PRs/ draft PRs in the report",
+    "description": "Tooltip explaining what checking the only PRs checkbox does."
   },
   "cacheTTLLabel": {
     "message": "Enter cache TTL",
@@ -138,11 +233,15 @@
     "description": "Unit for the cache TTL."
   },
   "cacheTTLPlaceholder": {
-    "message": "Write Cache TTL in minutes (Default 10 minutes)",
+    "message": "Write cache TTL in minutes (default 10 minutes)",
     "description": "Placeholder for the cache TTL input."
   },
+  "cacheTTLTooltip": {
+    "message": "We are caching the data to avoid redundant calls. By default the cache expires after 10 minutes, you can change it here to your desired time. We have given a refresh cache button in case you want to fetch fresh data right now.",
+    "description": "Tooltip explaining cache lifetime and manual refresh."
+  },
   "refreshDataButton": {
-    "message": "Refresh Data (bypass cache)",
+    "message": "Refresh data (bypass cache)",
     "description": "Text for the button to refresh data, ignoring the cache."
   },
   "refreshDataInfo": {
@@ -154,11 +253,11 @@
     "description": "Title for the notes section."
   },
   "viewCodeButton": {
-    "message": "View Code",
+    "message": "View code",
     "description": "Text for the button to view the source code on GitHub."
   },
   "reportIssueButton": {
-    "message": "Report Issue",
+    "message": "Report issue",
     "description": "Text for the button to report an issue on GitHub."
   },
   "repoFilterLabel": {
@@ -172,6 +271,40 @@
   "tokenRequiredWarning": {
     "message": "A GitHub token is required for repository filtering. Please add one in the settings.",
     "description": "Warning message shown when repo filtering is enabled without a token."
+  },
+  "tokenRequiredGitlabWarning": {
+    "message": "A GitLab token is required for repository filtering. Please add one in the settings.",
+    "description": "Warning message shown when GitLab repo filtering is enabled without a token."
+  },
+  "tokenRequiredShowCommitsWarning": {
+    "message": "A GitHub token is required to show commits on open or draft PRs. Please add one in the settings.",
+    "description": "Warning message shown when show commits is enabled without a token."
+  },
+  "tokenRequiredNextPlansWarning": {
+    "message": "A GitHub token is required to fetch assigned issues. Please add one in the settings.",
+    "description": "Warning message shown when next plans is enabled without a token."
+  },
+  "tokenRequiredNextPlansWarningCodeberg": {
+    "message": "A Codeberg token is required to fetch assigned issues. Please add one in the settings.",
+    "description": "Warning message shown when next plans is enabled without a token on Codeberg."
+  },
+  "tokenRequiredNextPlansWarningGitLab": {
+    "message": "A GitLab token is required to fetch assigned issues. Please add one in the settings.",
+    "description": "Warning message shown when next plans is enabled without a token on GitLab."
+  },
+  "onlyPrsRequiredShowCommitsWarning": {
+    "message": "Please check the 'Include open/draft PRs in the report' filter to show commits."
+  },
+  "regenerateNoticeText": {
+    "message": "Option changed. Please regenerate the report to apply the changes."
+  },
+  "tokenRequiredShowCommitsWarningGitLab": {
+    "message": "A GitLab token is required to show commits on open or draft MRs. Please add one in the settings.",
+    "description": "Warning message shown when show commits is enabled without a token."
+  },
+  "tokenRequiredShowCommitsWarningCodeberg": {
+    "message": "A Codeberg token is required to show commits on open or draft PRs. Please add one in the settings.",
+    "description": "Warning message shown when show commits is enabled without a token on Codeberg."
   },
   "repoSearchPlaceholder": {
     "message": "Search for a repository to add...",
@@ -188,6 +321,10 @@
   "repoCount": {
     "message": "$1 repositories selected",
     "description": "Text showing the count of selected repositories. $1 is a placeholder for the number."
+  },
+  "clearAllBtn": {
+    "message": "Clear all",
+    "description": "Clear all selected repositories."
   },
   "repoLoading": {
     "message": "Loading repositories...",
@@ -222,7 +359,7 @@
     "description": "Success toast message when an organization is set."
   },
   "orgClearedMessage": {
-    "message": "Organization cleared. Click 'Generate Report' to fetch all activities.",
+    "message": "Organization cleared. Click 'Generate' to fetch all activities.",
     "description": "Message shown when the organization is cleared."
   },
   "orgNotFoundMessage": {
@@ -258,11 +395,15 @@
     "description": "Message shown in the report area after the organization is changed."
   },
   "cacheClearedMessage": {
-    "message": "Cache cleared successfully. Click \"Generate Report\" to fetch fresh data.",
+    "message": "Cache cleared successfully. Click \"Generate\" to fetch fresh data.",
     "description": "Message shown in the report area after the cache is cleared."
   },
+  "cacheExpiredMessage": {
+    "message": "Cache expired. Click \"Generate\" to fetch fresh data.",
+    "description": "Message shown when the cached data has expired and user needs to regenerate."
+  },
   "cacheClearedButton": {
-    "message": "Cache Cleared!",
+    "message": "Cache cleared!",
     "description": "Text on the refresh button after the cache is cleared."
   },
   "extensionDisabledMessage": {
@@ -277,19 +418,366 @@
     "message": "See this issue",
     "description": "Link text for the GitHub issue in the notes."
   },
+  "selectPlatformPlaceholder": {
+    "message": "Select platform",
+    "description": "Placeholder text displayed when no platform is selected."
+  },
+  "selectPlatformWarning": {
+    "message": "Please select a platform first",
+    "description": "Warning message when trying to generate report without selecting any platform."
+  },
   "platformLabel": {
     "message": "Platform",
     "description": "Label for the platform selection header."
   },
   "usernameLabel": {
-    "message": "Your Username",
+    "message": "Your username",
     "description": "Label for the username input header."
   },
   "onlyRevPRsLabel": {
-    "message": "Include only reviewed PRs in the report",
+    "message": "Include reviewed PRs in the report",
     "description": "Label for the checkbox to include only reviewed PRs."
   },
   "onlyRevPRsTooltip": {
-    "message": "If checked, the report will only include PRs reviewed by you."
+    "message": "If checked, the report will include PRs reviewed by you. A GitHub token is required to verify actual review activity within the selected date range.",
+    "description": "Tooltip for the reviewed PRs filter checkbox."
+  },
+  "onlyMergedPRsLabel": {
+    "message": "Include merged PRs in the report",
+    "description": "Label for the checkbox to include only merged PRs."
+  },
+  "onlyMergedPRsTooltip": {
+    "message": "If checked, the report will include PRs that have been merged. Adding a GitHub token in settings is recommended to fetch accurate and all merged PR status.",
+    "description": "Tooltip for the merged PRs filter checkbox."
+  },
+  "tokenRequiredMergedPRsWarning": {
+    "message": "A GitHub token is recommended to fetch accurate merged PRs. Please add one in settings.",
+    "description": "Warning shown when merged PRs filter is enabled without a GitHub token."
+  },
+  "usernameRequiredError": {
+    "message": "Please enter your username to generate a report.",
+    "description": "Error shown when username is missing."
+  },
+  "githubUsernameRequiredError": {
+    "message": "Please enter your GitHub username",
+    "description": "Error shown when GitHub username is missing."
+  },
+  "gitlabUsernameRequiredError": {
+    "message": "Please enter your GitLab username",
+    "description": "Error shown when GitLab username is missing."
+  },
+  "codebergUsernameRequiredError": {
+    "message": "Please enter your Codeberg username",
+    "description": "Error shown when Codeberg username is missing."
+  },
+  "unknownPlatformError": {
+    "message": "Unknown platform selected.",
+    "description": "Error shown when an unsupported platform is selected."
+  },
+  "gitlabFetchingError": {
+    "message": "An error occurred while fetching GitLab data.",
+    "description": "Error shown when GitLab data fetch fails."
+  },
+  "reportGenerationError": {
+    "message": "An error occurred while generating the report.",
+    "description": "Error when report generation fails."
+  },
+  "errorLabel": {
+    "message": "Error",
+    "description": "Prefix for repository fetch error messages; punctuation is added by the caller."
+  },
+  "githubUserNotFoundError": {
+    "message": "GitHub user \"$1\" not found.",
+    "description": "Error when GitHub user is not found."
+  },
+  "githubUserValidationError": {
+    "message": "Error validating GitHub user: $1 $2",
+    "description": "Error when validating GitHub user fails. $1=status, $2=statusText"
+  },
+  "invalidOrgOrRepoFilterError": {
+    "message": "Organization or repositories inaccessible - verify the Org name, Repo filter, and token permissions.",
+    "description": "Error when GitHub rejects the search because the organization or repository filter cannot be searched."
+  },
+  "invalidSearchQueryError": {
+    "message": "Invalid search query or date range. Please verify your date range format and try again.",
+    "description": "Error when the search query or date range is invalid."
+  },
+  "githubIssuesFetchError": {
+    "message": "Error fetching GitHub issues: $1 $2",
+    "description": "Error when fetching GitHub issues fails. $1=status, $2=statusText"
+  },
+  "githubPRReviewFetchError": {
+    "message": "Error fetching GitHub PR review data: $1 $2",
+    "description": "Error when fetching GitHub PR review data fails. $1=status, $2=statusText"
+  },
+  "githubUserFetchError": {
+    "message": "Error fetching GitHub user data: $1 $2",
+    "description": "Error when fetching GitHub user data fails. $1=status, $2=statusText"
+  },
+  "invalidTokenError": {
+    "message": "Invalid or expired GitHub token. Please check your token in the Scrum Helper settings and try again.",
+    "description": "Error for invalid or expired GitHub token."
+  },
+  "displayModeNotice": {
+    "message": "The extension will open in $1 mode on the next launch.",
+    "description": "Notice for display mode change. $1=mode label"
+  },
+  "repoFilteringGithubOnly": {
+    "message": "Repository filtering is only available for GitHub.",
+    "description": "Shown when repo filtering is not available for other platforms."
+  },
+  "repoLoadingGithubOnly": {
+    "message": "Repository loading is only available for GitHub.",
+    "description": "Shown when repo loading is not available for other platforms."
+  },
+  "repoFetchingGithubOnly": {
+    "message": "Repository fetching is only available for GitHub.",
+    "description": "Shown when repo fetching is not available for other platforms."
+  },
+  "loadingReposAutomatically": {
+    "message": "Loading repos automatically...",
+    "description": "Status message when repos are loading."
+  },
+  "gitlabUserFetchError": {
+    "message": "Error fetching GitLab user: $1 $2",
+    "description": "Error when fetching GitLab user fails. $1=status, $2=statusText"
+  },
+  "gitlabUserNotFoundError": {
+    "message": "GitLab user \"$1\" not found.",
+    "description": "Error when GitLab user is not found. $1=username"
+  },
+  "gitlabMembershipError": {
+    "message": "Error fetching GitLab membership projects: $1 $2",
+    "description": "Error when fetching GitLab membership projects fails. $1=status, $2=statusText"
+  },
+  "gitlabContributedError": {
+    "message": "Error fetching GitLab contributed projects: $1 $2",
+    "description": "Error when fetching GitLab contributed projects fails. $1=status, $2=statusText"
+  },
+  "codebergUserFetchError": {
+    "message": "Error fetching Codeberg user: $1 $2",
+    "description": "Error when fetching Codeberg user fails. $1=status, $2=statusText"
+  },
+  "codebergUserNotFoundError": {
+    "message": "Codeberg user \"$1\" not found.",
+    "description": "Error when Codeberg user is not found. $1=username"
+  },
+  "codebergUserValidationError": {
+    "message": "Error validating Codeberg user: $1 $2",
+    "description": "Error when validating Codeberg user fails. $1=status, $2=statusText"
+  },
+  "usernameMissingError": {
+    "message": "Username required.",
+    "description": "Error shown when username is missing."
+   },
+  "generateReportTooltip": {
+    "message": "Ctrl+G",
+    "description": "Tooltip shortcut for the Generate button. Dynamically replaced with Cmd+G on macOS."
+  },
+  "copyReportTooltip": {
+    "message": "Ctrl+Shift+Y",
+    "description": "Tooltip shortcut for the Copy button. Dynamically replaced with Cmd+Shift+Y on macOS."
+  },
+  "generatingReportNotification": {
+    "message": "Generating report...",
+    "description": "Notification shown when report generation is triggered via keyboard shortcut."
+  },
+  "copyingReportNotification": {
+    "message": "Copying report...",
+    "description": "Notification shown when report copy is triggered via keyboard shortcut."
+  },
+  "copiedReportNotification": {
+    "message": "Report copied!",
+    "description": "Notification shown when report is successfully copied via keyboard shortcut."
+  },
+  "insertInEmailTooltip": {
+    "message": "Ctrl+Shift+M",
+    "description": "Tooltip shortcut for the Insert in Email button. Dynamically replaced with Cmd+Shift+M on macOS."
+  },
+  "insertingInEmailNotification": {
+    "message": "Inserting report into email...",
+    "description": "Notification shown when report insertion into email is triggered via keyboard shortcut."
+  },
+  "insertedInEmailNotification": {
+    "message": "Report inserted into email!",
+    "description": "Notification shown when report is successfully inserted into email."
+  },
+  "reportAlreadyInserted": {
+    "message": "Report already inserted!",
+    "description": "Notification shown when the report has already been inserted in the current session."
+  },
+  "rateLimitError": {
+    "message": "GitHub API rate limit exceeded. Please try again later or add/check your GitHub token in the Scrum Helper settings.",
+    "description": "Error shown when GitHub API rate limit is exceeded."
+  },
+  "rateLimitWarningMessage": {
+    "message": "Some data may be missing due to GitHub rate limit. Please add or check your GitHub token in settings.",
+    "description": "Warning message shown below buttons when rate limit is exceeded."
+  },
+  "includeBlockersLabel": {
+    "message": "Include blockers in the report",
+    "description": "Label for checkbox to include blockers in the scrum report."
+  },
+  "includeBlockersTooltip": {
+    "message": "If checked, the report will include the blockers section.",
+    "description": "Tooltip text explaining the include blockers option."
+  },
+  "includeNextPlansLabel": {
+    "message": "Include assigned open issues to email question 2",
+    "description": "Label for checkbox to include next plans in second question of report."
+  },
+  "includeNextPlansTooltip": {
+    "message": "Select and add them to question 2 in the email. A GitHub token is required.",
+    "description": "Tooltip text explaining the include next plans option."
+  },
+  "includeNextPlansTooltipCodeberg": {
+    "message": "Select and add them to question 2 in the email. A Codeberg token is required.",
+    "description": "Tooltip text explaining the include next plans option for Codeberg."
+  },
+  "includeNextPlansTooltipGitLab": {
+    "message": "Select and add them to question 2 in the email. A GitLab token is required.",
+    "description": "Tooltip text explaining the include next plans option on GitLab."
+  },
+  "fetchingIssuesSpinner": {
+    "message": "Fetching your assigned issues...",
+    "description": "Loading message shown when fetching assigned issues."
+  },
+  "noIssuesFound": {
+    "message": "No assigned open issues found",
+    "description": "Empty state message for assigned issues."
+  },
+  "githubTokenRequiredNextPlans": {
+    "message": "A GitHub token is required to fetch assigned issues. Please add one in settings.",
+    "description": "Error message when no token is present."
+  },
+  "gitlabTokenRequiredNextPlans": {
+    "message": "A GitLab token is required to fetch assigned issues. Please add one in settings.",
+    "description": "Error message when no token is present on GitLab."
+  },
+  "failedToFetchIssues": {
+    "message": "Failed to fetch assigned issues.",
+    "description": "Error message when fetching fails."
+  },
+  "repoFilterTooltip": {
+    "message": "GitHub token required.<br>To force a repo list update,<br>click the Refresh data button.",
+    "description": "Tooltip message displayed for GitHub repository filter option."
+  },
+  "repoFilterTooltipGitLab": {
+    "message": "GitLab token required.<br>To force a repo list update,<br>click the Refresh data button.",
+    "description": "Tooltip message displayed for GitLab repository filter option."
+  },
+  "smtpSenderEmailLabel": {
+    "message": "Sender email"
+  },
+  "smtpSenderEmailPlaceholder": {
+    "message": "sender@example.com"
+  },
+  "smtpHostLabel": {
+    "message": "SMTP host"
+  },
+  "smtpHostPlaceholder": {
+    "message": "smtp.example.com"
+  },
+  "smtpPortLabel": {
+    "message": "SMTP port"
+  },
+  "smtpPortPlaceholder": {
+    "message": "587"
+  },
+  "smtpUsernameLabel": {
+    "message": "SMTP username"
+  },
+  "smtpUsernamePlaceholder": {
+    "message": "username@example.com"
+  },
+  "smtpPasswordLabel": {
+    "message": "SMTP password"
+  },
+  "smtpPasswordPlaceholder": {
+    "message": "Enter your SMTP password"
+  },
+  "smtpRecipientsLabel": {
+    "message": "Recipients"
+  },
+  "smtpRecipientsPlaceholder": {
+    "message": "recipient1@example.com, recipient2@example.com"
+  },
+  "smtpGmailHint": {
+    "message": "For Gmail, you must use an app password, not your regular password."
+  },
+  "smtpSecurityWarning": {
+    "message": "Note: Your password is stored in unencrypted local storage. Ensure your device is secure."
+  },
+  "smtpMissingFieldsError": {
+    "message": "Please configure all mail settings first."
+  },
+  "smtpInvalidEmailError": {
+    "message": "Invalid email address: $1"
+  },
+  "smtpSendSuccess": {
+    "message": "Report sent successfully via email!"
+  },
+  "smtpPartialSuccess": {
+    "message": "Sent to $1/$2; failed: $3"
+  },
+  "smtpSendFailed": {
+    "message": "Failed to send email: "
+  },
+  "smtpSendError": {
+    "message": "An error occurred: "
+  },
+  "sendingButton": {
+    "message": "Sending..."
+  },
+  "sendEmailButton": {
+    "message": "Send email"
+  },
+  "mailSettingsTitle": {
+    "message": "Mail settings"
+  },
+  "sentButton": {
+    "message": "Sent"
+  },
+  "homeTitle": {
+    "message": "Home"
+  },
+  "settingsTitle": {
+    "message": "Settings"
+  },
+  "extensionSettingsHeading": {
+    "message": "Extension settings",
+    "description": "Heading for general extension settings section."
+  },
+  "displayModeLabel": {
+    "message": "Display Mode",
+    "description": "Label for the extension display mode selector."
+  },
+  "displayModeTooltip": {
+    "message": "Choose how Scrum Helper opens when you click its icon. Side Panel keeps it docked alongside your page. Popup opens a floating window.",
+    "description": "Tooltip explaining side panel and popup display modes."
+  },
+  "smtpSenderEmailTooltip": {
+    "message": "The email address from which the report will be sent (e.g. your email address)."
+  },
+  "smtpHostTooltip": {
+    "message": "The address of your SMTP server (e.g. smtp.gmail.com or smtp.mail.yahoo.com)."
+  },
+  "smtpPortTooltip": {
+    "message": "The port number used by your SMTP server. Usually 465 (for SSL) or 587 (for TLS/STARTTLS)."
+  },
+  "smtpUsernameTooltip": {
+    "message": "The username or login email address for your SMTP server."
+  },
+  "smtpPasswordTooltip": {
+    "message": "The password or app-specific password used to authenticate with your SMTP server. WARNING: Stored in unencrypted local storage."
+  },
+  "smtpRecipientsTooltip": {
+    "message": "A list of recipient email addresses separated by commas (e.g. recipient1@example.com, recipient2@example.com)."
+  },
+  "smtpPresetsLabel": {
+    "message": "Quick presets"
+  },
+  "smtpPresetsTooltip": {
+    "message": "Select a preset to automatically configure the SMTP host and port settings for common email services."
   }
 }

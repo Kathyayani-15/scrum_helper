@@ -1,3 +1,16 @@
+/* global chrome, browser */
+
+// Platform Registry to support dynamic pluggable platforms (GitHub, GitLab, ........)
+window.PlatformRegistry = {
+	platforms: {},
+	register(id, helper) {
+		this.platforms[id] = helper;
+	},
+	get(id) {
+		return this.platforms[id] || null;
+	},
+};
+
 function debounce(func, wait) {
 	let timeout;
 	return function (...args) {
@@ -6,26 +19,93 @@ function debounce(func, wait) {
 	};
 }
 
+function formatLocalDate(date) {
+	const year = date.getFullYear();
+	const month = String(date.getMonth() + 1).padStart(2, '0');
+	const day = String(date.getDate()).padStart(2, '0');
+	return `${year}-${month}-${day}`;
+}
+
+// Utility: Detect if the current OS is macOS
+function isMacOS() {
+	if (typeof navigator === 'undefined') {
+		return false;
+	}
+
+	if (navigator.userAgentData && typeof navigator.userAgentData.platform === 'string') {
+		return navigator.userAgentData.platform.toLowerCase().includes('mac');
+	}
+
+	const platform = navigator.platform || '';
+	if (navigator.maxTouchPoints && navigator.maxTouchPoints > 2 && /MacIntel/.test(platform)) {
+		return true;
+	}
+
+	return /Mac/.test(platform);
+}
+
+function showShortcutNotification(messageKey, variant = 'info') {
+	if (typeof chrome === 'undefined' || !chrome.i18n) {
+		return;
+	}
+
+	const message = chrome.i18n.getMessage(messageKey);
+	if (!message) {
+		return;
+	}
+
+	window.scrumHelperToast?.(message, { duration: 2200, variant });
+}
+
+function setupButtonTooltips() {
+	const mac = isMacOS();
+
+	const generateTooltipEl = document.getElementById('generateReportTooltipText');
+	if (generateTooltipEl) {
+		const text = chrome?.i18n.getMessage('generateReportTooltip') || 'Ctrl+G';
+		generateTooltipEl.textContent = mac ? text.replace('Ctrl', 'Cmd') : text;
+	}
+
+	const copyTooltipEl = document.getElementById('copyReportTooltipText');
+	if (copyTooltipEl) {
+		const text = chrome?.i18n.getMessage('copyReportTooltip') || 'Ctrl+Shift+Y';
+		copyTooltipEl.textContent = mac ? text.replace('Ctrl', 'Cmd') : text;
+	}
+
+	const insertEmailTooltipEl = document.getElementById('insertInEmailTooltipText');
+	if (insertEmailTooltipEl) {
+		const text = chrome?.i18n.getMessage('insertInEmailTooltip') || 'Ctrl+Shift+M';
+		insertEmailTooltipEl.textContent = mac ? text.replace('Ctrl', 'Cmd') : text;
+	}
+}
+
 function getToday() {
 	const today = new Date();
-	return today.toISOString().split('T')[0];
+	return formatLocalDate(today);
 }
 
 function getYesterday() {
 	const today = new Date();
 	const yesterday = new Date(today);
 	yesterday.setDate(today.getDate() - 1);
-	return yesterday.toISOString().split('T')[0];
+	return formatLocalDate(yesterday);
+}
+
+function getWeekAgo() {
+	const today = new Date();
+	const weekAgo = new Date(today);
+	weekAgo.setDate(today.getDate() - 7);
+	return formatLocalDate(weekAgo);
 }
 
 function applyI18n() {
 	document.querySelectorAll('[data-i18n]').forEach((el) => {
 		const key = el.getAttribute('data-i18n');
-		const message = chrome?.i18n.getMessage(key);
+		const message = browser.i18n.getMessage(key);
 		if (message) {
 			// Use innerHTML to support simple formatting like <b> in tooltips
 			if (el.classList.contains('tooltip-bubble') || el.classList.contains('cache-info')) {
-				el.innerHTML = message;
+				el.innerHTML = sanitizeHtml(message);
 			} else {
 				el.textContent = message;
 			}
@@ -34,7 +114,7 @@ function applyI18n() {
 
 	document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
 		const key = el.getAttribute('data-i18n-placeholder');
-		const message = chrome?.i18n.getMessage(key);
+		const message = browser.i18n.getMessage(key);
 		if (message) {
 			el.placeholder = message;
 		}
@@ -42,7 +122,7 @@ function applyI18n() {
 
 	document.querySelectorAll('[data-i18n-title]').forEach((el) => {
 		const key = el.getAttribute('data-i18n-title');
-		const message = chrome?.i18n.getMessage(key);
+		const message = browser.i18n.getMessage(key);
 		if (message) {
 			el.title = message;
 		}
@@ -50,20 +130,47 @@ function applyI18n() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+	// Hide extension-only settings in Tauri
+	if (window.isTauri) {
+		const displayModeSec = document.getElementById('displayModeSectionContainer');
+		if (displayModeSec) {
+			displayModeSec.style.display = 'none';
+		}
+		const insertInEmailBtn = document.getElementById('insertInEmail');
+		if (insertInEmailBtn) {
+			const container = insertInEmailBtn.closest('.tooltip-container');
+			if (container) {
+				container.style.display = 'none';
+			}
+		}
+		// Show Tauri-only SMTP features
+		const mailSettingsToggle = document.getElementById('mailSettingsToggle');
+		if (mailSettingsToggle) {
+			mailSettingsToggle.style.display = 'flex';
+		}
+		const sendReportEmailContainer = document.getElementById('sendReportEmailContainer');
+		if (sendReportEmailContainer) {
+			sendReportEmailContainer.style.display = 'inline-block';
+		}
+	}
+
 	// Apply translations as soon as the DOM is ready
 	applyI18n();
+	setupButtonTooltips();
 
-	// Dark mode setup
-	const darkModeToggle = document.querySelector('img[alt="Night Mode"]');
-	const settingsIcon = document.getElementById('settingsIcon');
 	const body = document.body;
 	const homeButton = document.getElementById('homeButton');
 	const scrumHelperHeading = document.getElementById('scrumHelperHeading');
 	const settingsToggle = document.getElementById('settingsToggle');
+	const settingsIcon = document.getElementById('settingsIcon');
 	const reportSection = document.getElementById('reportSection');
 	const settingsSection = document.getElementById('settingsSection');
 
 	let isSettingsVisible = false;
+	let isMailSettingsVisible = false;
+	const mailSettingsSection = document.getElementById('mailSettingsSection');
+	const mailSettingsToggle = document.getElementById('mailSettingsToggle');
+	const mailSettingsBackBtn = document.getElementById('mailSettingsBackBtn');
 	const githubTokenInput = document.getElementById('githubToken');
 	const toggleTokenBtn = document.getElementById('toggleTokenVisibility');
 	const tokenEyeIcon = document.getElementById('tokenEyeIcon');
@@ -76,59 +183,237 @@ document.addEventListener('DOMContentLoaded', () => {
 	const gitlabTokenEyeIcon = document.getElementById('gitlabTokenEyeIcon');
 	let gitlabTokenVisible = false;
 
+	// Codeberg elements
+	let lastPlatform = '';
+	const codebergTokenInput = document.getElementById('codebergToken');
+	const codebergApiBaseUrlInput = document.getElementById('codebergApiBaseUrl');
+	const toggleCodebergTokenBtn = document.getElementById('toggleCodebergTokenVisibility');
+	const codebergTokenEyeIcon = document.getElementById('codebergTokenEyeIcon');
+	let codebergTokenVisible = false;
+
 	const orgInput = document.getElementById('orgInput');
 
 	const platformSelect = document.getElementById('platformSelect');
 	const usernameLabel = document.getElementById('usernameLabel');
 	const platformUsername = document.getElementById('platformUsername');
 
-	function checkTokenForFilter() {
-		const useRepoFilter = document.getElementById('useRepoFilter');
-		const githubTokenInput = document.getElementById('githubToken');
-		const tokenWarning = document.getElementById('tokenWarningForFilter');
-		const repoFilterContainer = document.getElementById('repoFilterContainer');
-
-		if (!useRepoFilter || !githubTokenInput || !tokenWarning || !repoFilterContainer) {
-			return;
-		}
-		const isFilterEnabled = useRepoFilter.checked;
-		const hasToken = githubTokenInput.value.trim() !== '';
-
-		if (isFilterEnabled && !hasToken) {
-			useRepoFilter.checked = false;
-			repoFilterContainer.classList.add('hidden');
-			if (typeof hideDropdown === 'function') {
-				hideDropdown();
-			}
-			chrome?.storage.local.set({ useRepoFilter: false });
-		}
-		tokenWarning.classList.toggle('hidden', !isFilterEnabled || hasToken);
-		setTimeout(() => {
-			tokenWarning.classList.add('hidden');
-		}, 4000);
+	function getActivePlatformHelper() {
+		const platform = platformSelect?.value || 'github';
+		return window.PlatformRegistry.get(platform);
 	}
 
-	chrome?.storage.local.get(['darkMode'], (result) => {
-		if (result.darkMode) {
-			body.classList.add('dark-mode');
-			darkModeToggle.src = 'icons/light-mode.png';
-			if (settingsIcon) {
-				settingsIcon.src = 'icons/settings-night.png';
-			}
+	function checkTokenForFilter() {
+		const helper = getActivePlatformHelper();
+		if (helper && helper.checkTokenForFilter) {
+			helper.checkTokenForFilter();
 		}
-	});
+	}
 
-	toggleTokenBtn.addEventListener('click', () => {
-		tokenVisible = !tokenVisible;
-		githubTokenInput.type = tokenVisible ? 'text' : 'password';
+	let onlyPrsWarningTimeout = null;
+	function showOnlyPrsWarningForShowCommits({ animate = false, durationMs = 4000 } = {}) {
+		const warningEl = document.getElementById('onlyPrsRequiredWarningForShowCommits');
+		if (!warningEl) return;
 
-		tokenEyeIcon.classList.add('eye-animating');
-		setTimeout(() => tokenEyeIcon.classList.remove('eye-animating'), 400);
-		tokenEyeIcon.className = tokenVisible ? 'fa fa-eye-slash text-gray-600' : 'fa fa-eye text-gray-600';
+		warningEl.classList.remove('hidden');
+		if (animate) {
+			window.shakeElement ? window.shakeElement(warningEl, 620) : warningEl.classList.add('shake-animation');
+		}
 
-		githubTokenInput.classList.add('token-animating');
-		setTimeout(() => githubTokenInput.classList.remove('token-animating'), 300);
-	});
+		if (onlyPrsWarningTimeout) {
+			clearTimeout(onlyPrsWarningTimeout);
+		}
+		onlyPrsWarningTimeout = setTimeout(() => {
+			warningEl.classList.add('hidden');
+		}, durationMs);
+	}
+
+	function checkOnlyPrsForShowCommits({ showWarning = false, animateWarning = false, warningDurationMs = 4000 } = {}) {
+		const showCommits = document.getElementById('showCommits');
+		const onlyPRs = document.getElementById('onlyPRs');
+		if (!showCommits || !onlyPRs) return false;
+
+		if (showCommits.checked && !onlyPRs.checked) {
+			showCommits.checked = false;
+			browser?.storage.local.set({ showCommits: false });
+			if (showWarning) {
+				showOnlyPrsWarningForShowCommits({
+					animate: animateWarning,
+					durationMs: warningDurationMs,
+				});
+			}
+			return false;
+		}
+
+		// Hide the warning if conditions are met
+		const warningEl = document.getElementById('onlyPrsRequiredWarningForShowCommits');
+		if (warningEl) {
+			if (onlyPrsWarningTimeout) {
+				clearTimeout(onlyPrsWarningTimeout);
+				onlyPrsWarningTimeout = null;
+			}
+			warningEl.classList.add('hidden');
+		}
+		return true;
+	}
+
+	function checkTokenForShowCommits(options) {
+		const helper = getActivePlatformHelper();
+		if (helper && helper.checkTokenForShowCommits) {
+			helper.checkTokenForShowCommits(options);
+		}
+	}
+
+	function checkTokenForMergedPRs(options) {
+		const helper = getActivePlatformHelper();
+		if (helper && helper.checkTokenForMergedPRs) {
+			helper.checkTokenForMergedPRs(options);
+		}
+	}
+
+	let nextPlansWarningTimeout = null;
+	function showTokenWarningForNextPlans({
+		animate = false,
+		durationMs = 4000,
+		msgKey = 'tokenRequiredNextPlansWarning',
+	} = {}) {
+		const tokenWarning = document.getElementById('tokenWarningForNextPlans');
+		if (!tokenWarning) return;
+
+		const span = tokenWarning.querySelector('span') || tokenWarning;
+		const msg = chrome?.i18n.getMessage(msgKey);
+		if (msg) span.textContent = msg;
+
+		tokenWarning.classList.remove('hidden');
+		if (animate) {
+			window.shakeElement ? window.shakeElement(tokenWarning, 620) : tokenWarning.classList.add('shake-animation');
+		}
+		if (nextPlansWarningTimeout) {
+			clearTimeout(nextPlansWarningTimeout);
+		}
+		nextPlansWarningTimeout = setTimeout(() => {
+			tokenWarning.classList.add('hidden');
+		}, durationMs);
+	}
+
+	function checkTokenForNextPlans({
+		showWarning = false,
+		animateWarning = false,
+		warningDurationMs = 4000,
+		persistState = false,
+	} = {}) {
+		const includeNextPlans = document.getElementById('includeNextPlans');
+		if (!includeNextPlans) return;
+
+		const githubCheck = document.getElementById('platformCheck-github');
+		const gitlabCheck = document.getElementById('platformCheck-gitlab');
+		const codebergCheck = document.getElementById('platformCheck-codeberg');
+		const primaryPlatform = platformSelect?.value || 'github';
+
+		const isGithubActive = githubCheck ? githubCheck.checked : primaryPlatform === 'github';
+		const isGitlabActive = gitlabCheck ? gitlabCheck.checked : primaryPlatform === 'gitlab';
+		const isCodebergActive = codebergCheck ? codebergCheck.checked : primaryPlatform === 'codeberg';
+
+		const hasGithubToken = !!githubTokenInput?.value.trim();
+		const hasGitlabToken = !!gitlabTokenInput?.value.trim();
+		const hasCodebergToken = !!codebergTokenInput?.value.trim();
+
+		const hasValidToken =
+			(isGithubActive && hasGithubToken) ||
+			(isGitlabActive && hasGitlabToken) ||
+			(isCodebergActive && hasCodebergToken);
+		const tokenWarning = document.getElementById('tokenWarningForNextPlans');
+
+		if (includeNextPlans.checked && !hasValidToken) {
+			includeNextPlans.checked = false;
+			if (persistState) {
+				browser.storage.local.set({ includeNextPlans: false });
+			}
+			const container = document.getElementById('assignedIssuesSelector');
+			if (container) {
+				container.style.display = 'none';
+				container.classList.add('hidden');
+			}
+			if (showWarning) {
+				const msgKey =
+					isCodebergActive && !isGithubActive && !isGitlabActive
+						? 'tokenRequiredNextPlansWarningCodeberg'
+						: isGitlabActive && !isGithubActive
+							? 'tokenRequiredNextPlansWarningGitLab'
+							: 'tokenRequiredNextPlansWarning';
+				showTokenWarningForNextPlans({
+					animate: animateWarning,
+					durationMs: warningDurationMs,
+					msgKey,
+				});
+			}
+			return;
+		}
+
+		if (hasValidToken && tokenWarning) {
+			if (nextPlansWarningTimeout) {
+				clearTimeout(nextPlansWarningTimeout);
+				nextPlansWarningTimeout = null;
+			}
+			tokenWarning.classList.add('hidden');
+		}
+
+		if (persistState && includeNextPlans.checked) {
+			browser.storage.local.set({ includeNextPlans: true });
+		}
+	}
+
+	window.showRegenerateNotice = function () {
+		const scrumReport = document.getElementById('scrumReport');
+		const notice = document.getElementById('regenerateNotice');
+		if (!scrumReport || !notice) return;
+
+		// Check if a report is currently displayed (not empty and not a placeholder/cache cleared message)
+		const hasReport = scrumReport.textContent.trim().length > 0 && scrumReport.dataset.copyPlaceholder !== 'true';
+		if (hasReport) {
+			notice.classList.remove('hidden');
+		}
+	};
+
+	window.hideRegenerateNotice = function () {
+		const notice = document.getElementById('regenerateNotice');
+		if (notice) {
+			notice.classList.add('hidden');
+		}
+	};
+
+	function applyTheme(isDark) {
+		body.classList.toggle('dark-mode', isDark);
+		if (settingsIcon) {
+			settingsIcon.src = isDark ? 'icons/settings-night.png' : 'icons/settings-light.png';
+		}
+		if (typeof renderTokenPreview === 'function') {
+			renderTokenPreview();
+		}
+	}
+
+	if (typeof window.matchMedia === 'function') {
+		const colorSchemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
+		applyTheme(colorSchemeQuery.matches);
+		colorSchemeQuery.addEventListener('change', (e) => {
+			applyTheme(e.matches);
+		});
+	}
+
+	if (toggleTokenBtn && githubTokenInput) {
+		toggleTokenBtn.addEventListener('click', () => {
+			tokenVisible = !tokenVisible;
+			githubTokenInput.type = tokenVisible ? 'text' : 'password';
+
+			if (tokenEyeIcon) {
+				tokenEyeIcon.className = tokenVisible ? 'fa fa-eye-slash text-gray-600' : 'fa fa-eye text-gray-600';
+				tokenEyeIcon.classList.add('eye-animating');
+				setTimeout(() => tokenEyeIcon.classList.remove('eye-animating'), 400);
+			}
+
+			githubTokenInput.classList.add('token-animating');
+			setTimeout(() => githubTokenInput.classList.remove('token-animating'), 300);
+		});
+	}
 
 	// GitLab token visibility toggle
 	if (toggleGitlabTokenBtn && gitlabTokenInput) {
@@ -136,32 +421,110 @@ document.addEventListener('DOMContentLoaded', () => {
 			gitlabTokenVisible = !gitlabTokenVisible;
 			gitlabTokenInput.type = gitlabTokenVisible ? 'text' : 'password';
 
-			gitlabTokenEyeIcon.classList.add('eye-animating');
-			setTimeout(() => gitlabTokenEyeIcon.classList.remove('eye-animating'), 400);
-			gitlabTokenEyeIcon.className = gitlabTokenVisible ? 'fa fa-eye-slash text-gray-600' : 'fa fa-eye text-gray-600';
+			if (gitlabTokenEyeIcon) {
+				gitlabTokenEyeIcon.className = gitlabTokenVisible ? 'fa fa-eye-slash text-gray-600' : 'fa fa-eye text-gray-600';
+				gitlabTokenEyeIcon.classList.add('eye-animating');
+				setTimeout(() => gitlabTokenEyeIcon.classList.remove('eye-animating'), 400);
+			}
 
 			gitlabTokenInput.classList.add('token-animating');
 			setTimeout(() => gitlabTokenInput.classList.remove('token-animating'), 300);
 		});
 	}
 
-	githubTokenInput.addEventListener('input', checkTokenForFilter);
+	// SMTP password visibility toggle
+	const smtpPasswordInput = document.getElementById('smtpPassword');
+	const toggleSmtpPasswordBtn = document.getElementById('toggleSmtpPasswordVisibility');
+	const smtpPasswordEyeIcon = document.getElementById('smtpPasswordEyeIcon');
+	let smtpPasswordVisible = false;
 
-	darkModeToggle.addEventListener('click', function () {
-		body.classList.toggle('dark-mode');
-		const isDarkMode = body.classList.contains('dark-mode');
-		chrome?.storage.local.set({ darkMode: isDarkMode });
-		this.src = isDarkMode ? 'icons/light-mode.png' : 'icons/night-mode.png';
-		const settingsIcon = document.getElementById('settingsIcon');
-		if (settingsIcon) {
-			settingsIcon.src = isDarkMode ? 'icons/settings-night.png' : 'icons/settings-light.png';
+	if (toggleSmtpPasswordBtn && smtpPasswordInput) {
+		toggleSmtpPasswordBtn.addEventListener('click', () => {
+			smtpPasswordVisible = !smtpPasswordVisible;
+			smtpPasswordInput.type = smtpPasswordVisible ? 'text' : 'password';
+
+			if (smtpPasswordEyeIcon) {
+				smtpPasswordEyeIcon.className = smtpPasswordVisible
+					? 'fa fa-eye-slash text-gray-600'
+					: 'fa fa-eye text-gray-600';
+				smtpPasswordEyeIcon.classList.add('eye-animating');
+				setTimeout(() => smtpPasswordEyeIcon.classList.remove('eye-animating'), 400);
+			}
+
+			smtpPasswordInput.classList.add('token-animating');
+			setTimeout(() => smtpPasswordInput.classList.remove('token-animating'), 300);
+		});
+	}
+
+	// SMTP Preset button event listeners
+	const presetGmailBtn = document.getElementById('presetGmail');
+	const presetOutlookBtn = document.getElementById('presetOutlook');
+	const presetYahooBtn = document.getElementById('presetYahoo');
+	const smtpServerInput = document.getElementById('smtpServer');
+	const smtpPortInput = document.getElementById('smtpPort');
+
+	function setSmtpPreset(host, port) {
+		if (smtpServerInput) {
+			smtpServerInput.value = host;
 		}
-		renderTokenPreview();
-	});
+		if (smtpPortInput) {
+			smtpPortInput.value = port;
+		}
+		browser.storage.local.set({
+			smtpServer: host,
+			smtpPort: String(port),
+		});
+	}
+
+	if (presetGmailBtn) {
+		presetGmailBtn.addEventListener('click', () => setSmtpPreset('smtp.gmail.com', 587));
+	}
+	if (presetOutlookBtn) {
+		presetOutlookBtn.addEventListener('click', () => setSmtpPreset('smtp.office365.com', 587));
+	}
+	if (presetYahooBtn) {
+		presetYahooBtn.addEventListener('click', () => setSmtpPreset('smtp.mail.yahoo.com', 587));
+	}
+
+	// Codeberg token visibility toggle
+	if (toggleCodebergTokenBtn && codebergTokenInput) {
+		toggleCodebergTokenBtn.addEventListener('click', () => {
+			codebergTokenVisible = !codebergTokenVisible;
+			codebergTokenInput.type = codebergTokenVisible ? 'text' : 'password';
+
+			codebergTokenEyeIcon.classList.add('eye-animating');
+			setTimeout(() => codebergTokenEyeIcon.classList.remove('eye-animating'), 400);
+			codebergTokenEyeIcon.className = codebergTokenVisible
+				? 'fa fa-eye-slash text-gray-600'
+				: 'fa fa-eye text-gray-600';
+
+			codebergTokenInput.classList.add('token-animating');
+			setTimeout(() => codebergTokenInput.classList.remove('token-animating'), 300);
+		});
+	}
+
+	githubTokenInput.addEventListener('input', () => checkTokenForFilter());
+	githubTokenInput.addEventListener('input', () => checkTokenForShowCommits({ persistState: false }));
+	githubTokenInput.addEventListener('input', () => checkTokenForMergedPRs({ persistState: false }));
+	githubTokenInput.addEventListener('input', () => checkTokenForNextPlans({ persistState: false }));
+	if (gitlabTokenInput) {
+		gitlabTokenInput.addEventListener('input', () => {
+			const warning = document.getElementById('tokenWarningForGitlabFilter');
+			if (gitlabTokenInput.value.trim() !== '' && warning) {
+				warning.classList.add('hidden');
+			}
+		});
+		gitlabTokenInput.addEventListener('input', () => checkTokenForShowCommits({ persistState: false }));
+		gitlabTokenInput.addEventListener('input', () => checkTokenForNextPlans({ persistState: false }));
+	}
+	if (codebergTokenInput) {
+		codebergTokenInput.addEventListener('input', () => checkTokenForShowCommits({ persistState: false }));
+		codebergTokenInput.addEventListener('input', () => checkTokenForNextPlans({ persistState: false }));
+	}
 
 	function renderTokenPreview() {
 		if (!tokenPreview || !githubTokenInput) return;
-		tokenPreview.innerHTML = '';
+		tokenPreview.textContent = '';
 		const value = githubTokenInput.value;
 		const isDark = document.body.classList.contains('dark-mode');
 		for (let i = 0; i < value.length; i++) {
@@ -179,189 +542,22 @@ document.addEventListener('DOMContentLoaded', () => {
 		}
 	}
 
-	function updateContentState(enableToggle) {
-		console.log('[DEBUG] updateContentState called with:', enableToggle);
-		const elementsToToggle = [
-			'startingDate',
-			'endingDate',
-			'generateReport',
-			'copyReport',
-			'refreshCache',
-			'showOpenLabel',
-			'showCommits',
-			'onlyIssues',
-			'onlyPRs',
-			'onlyRevPRs',
-			'scrumReport',
-			'githubUsername',
-			'githubToken',
-			'projectName',
-			'platformUsername',
-			'orgInput',
-			'cacheInput',
-			'settingsToggle',
-			'toggleTokenVisibility',
-			'useRepoFilter',
-			'repoSearch',
-			'platformDropdownBtn',
-		];
-
-		const radios = document.querySelectorAll('input[name="timeframe"]');
-		const customDateContainer = document.getElementById('customDateContainer');
-
-		elementsToToggle.forEach((id) => {
-			const element = document.getElementById(id);
-			if (element) {
-				element.disabled = !enableToggle;
-				if (!enableToggle) {
-					element.style.opacity = '0.5';
-					element.style.pointerEvents = 'none';
-				} else {
-					element.style.opacity = '1';
-					element.style.pointerEvents = 'auto';
-				}
-			}
-		});
-
-		radios.forEach((radio) => {
-			radio.disabled = !enableToggle;
-			const label = document.querySelector(`label[for="${radio.id}"]`);
-			if (label) {
-				if (!enableToggle) {
-					label.style.opacity = '0.5';
-					label.style.pointerEvents = 'none';
-				} else {
-					label.style.opacity = '1';
-					label.style.pointerEvents = 'auto';
-				}
-			}
-		});
-
-		if (customDateContainer) {
-			if (!enableToggle) {
-				customDateContainer.style.opacity = '0.5';
-				customDateContainer.style.pointerEvents = 'none';
-			} else {
-				customDateContainer.style.opacity = '1';
-				customDateContainer.style.pointerEvents = 'auto';
-			}
-		}
-
-		// Handle platform dropdown list items
-		const platformDropdownList = document.getElementById('platformDropdownList');
-		const customPlatformDropdown = document.getElementById('customPlatformDropdown');
-		if (platformDropdownList && customPlatformDropdown) {
-			if (!enableToggle) {
-				customPlatformDropdown.style.opacity = '0.5';
-				customPlatformDropdown.style.pointerEvents = 'none';
-				// Close dropdown if open
-				customPlatformDropdown.classList.remove('open');
-				platformDropdownList.classList.add('hidden');
-			} else {
-				customPlatformDropdown.style.opacity = '1';
-				customPlatformDropdown.style.pointerEvents = 'auto';
-			}
-		}
-
-		// Handle repository filter container and selected repos
-		const repoFilterContainer = document.getElementById('repoFilterContainer');
-		const selectedRepos = document.getElementById('selectedRepos');
-		if (repoFilterContainer) {
-			if (!enableToggle) {
-				repoFilterContainer.style.opacity = '0.5';
-				repoFilterContainer.style.pointerEvents = 'none';
-			} else {
-				repoFilterContainer.style.opacity = '1';
-				repoFilterContainer.style.pointerEvents = 'auto';
-			}
-		}
-		if (selectedRepos) {
-			if (!enableToggle) {
-				selectedRepos.style.opacity = '0.5';
-				selectedRepos.style.pointerEvents = 'none';
-				// Disable all remove buttons inside
-				const removeButtons = selectedRepos.querySelectorAll('.remove-repo-btn');
-				removeButtons.forEach((btn) => {
-					btn.disabled = true;
-					btn.style.pointerEvents = 'none';
-				});
-			} else {
-				selectedRepos.style.opacity = '1';
-				selectedRepos.style.pointerEvents = 'auto';
-				const removeButtons = selectedRepos.querySelectorAll('.remove-repo-btn');
-				removeButtons.forEach((btn) => {
-					btn.disabled = false;
-					btn.style.pointerEvents = 'auto';
-				});
-			}
-		}
-
-		// Handle repository dropdown
-		const repoDropdown = document.getElementById('repoDropdown');
-		if (repoDropdown && !enableToggle) {
-			repoDropdown.classList.add('hidden');
-		}
-
-		// Handle useRepoFilter label
-		const useRepoFilterLabel = document.querySelector('label[for="useRepoFilter"]');
-		if (useRepoFilterLabel) {
-			if (!enableToggle) {
-				useRepoFilterLabel.style.opacity = '0.5';
-				useRepoFilterLabel.style.pointerEvents = 'none';
-			} else {
-				useRepoFilterLabel.style.opacity = '1';
-				useRepoFilterLabel.style.pointerEvents = 'auto';
-			}
-		}
-
-		const scrumReport = document.getElementById('scrumReport');
-		if (scrumReport) {
-			scrumReport.contentEditable = enableToggle;
-			if (!enableToggle) {
-				scrumReport.innerHTML = `<p style="text-align: center; color: #999; padding: 20px;">${chrome?.i18n.getMessage('extensionDisabledMessage')}</p>`;
-			} else {
-				const disabledMessage = `<p style="text-align: center; color: #999; padding: 20px;">${chrome?.i18n.getMessage('extensionDisabledMessage')}</p>`;
-				if (scrumReport.innerHTML === disabledMessage) {
-					scrumReport.innerHTML = '';
-				}
-			}
-		}
-	}
-
-	chrome?.storage.local.get(['enableToggle'], (items) => {
-		console.log('[DEBUG] Storage items received:', items);
-		const enableToggle = items.enableToggle !== false;
-		console.log('[DEBUG] enableToggle calculated:', enableToggle);
-
-		// If enableToggle is undefined (first install), set it to true by default
-		if (typeof items.enableToggle === 'undefined') {
-			console.log('[DEBUG] Setting default enableToggle to true');
-			chrome?.storage.local.set({ enableToggle: true });
-		}
-
-		console.log('[DEBUG] Calling updateContentState with:', enableToggle);
-		updateContentState(enableToggle);
-
-		console.log('[DEBUG] Extension enabled, initializing popup');
-		if (!enableToggle) {
-			console.log('[DEBUG] Extension disabled, returning early');
-			return;
-		}
+	browser.storage.local.remove(['enableToggle']).then(() => {
 		initializePopup();
 		checkTokenForFilter();
+		checkOnlyPrsForShowCommits({ showWarning: false });
+		checkTokenForShowCommits();
+		if (window.loadAssignedIssues) {
+			window.loadAssignedIssues();
+		}
 	});
 
-	chrome?.storage.onChanged.addListener((changes, namespace) => {
-		console.log('[DEBUG] Storage changed:', changes, namespace);
-		if (namespace === 'local' && changes.enableToggle) {
-			console.log('[DEBUG] enableToggle changed to:', changes.enableToggle.newValue);
-			updateContentState(changes.enableToggle.newValue);
-			if (changes.enableToggle.newValue) {
-				// re-initialize if enabled
-				console.log('[DEBUG] Re-initializing popup due to enable toggle change');
-				initializePopup();
-			}
-		}
+	browser.storage.onChanged.addListener((changes, namespace) => {
+		console.log(
+			'[DEBUG] Storage changed:',
+			typeof logRedaction === 'function' ? logRedaction(changes) : changes,
+			namespace,
+		);
 		if (changes.startingDate || changes.endingDate) {
 			console.log('[POPUP-DEBUG] Date changed in storage, triggering repo fetch.', {
 				startingDate: changes.startingDate?.newValue,
@@ -371,17 +567,292 @@ document.addEventListener('DOMContentLoaded', () => {
 				window.triggerRepoFetchIfEnabled();
 			}
 		}
+		if (
+			changes.useRepoFilter ||
+			changes.selectedRepos ||
+			changes.useGitlabRepoFilter ||
+			changes.selectedGitlabRepos ||
+			changes.githubToken ||
+			changes.gitlabToken ||
+			changes.codebergToken ||
+			changes.githubUsername ||
+			changes.gitlabUsername ||
+			changes.codebergUsername ||
+			changes.codebergApiBaseUrl ||
+			changes.platformUsername
+		) {
+			if (window.loadAssignedIssues) {
+				window.loadAssignedIssues();
+			}
+		}
 	});
 
+	function storageLocalGet(keys) {
+		return browser.storage.local.get(keys).catch((err) => {
+			console.error('Storage access failed:', err);
+			return {};
+		});
+	}
+
+	function parsePositiveInt(value) {
+		const n = Number.parseInt(value, 10);
+		return Number.isSafeInteger(n) && n > 0 ? n : null;
+	}
+
+	function setGenerateButtonLoading(generateBtn, isLoading) {
+		if (!generateBtn) return;
+		if (!isLoading) return;
+
+		const icon = generateBtn.querySelector('i');
+		const span = generateBtn.querySelector('span');
+		if (icon) icon.className = 'fa fa-spinner fa-spin';
+		if (span) span.textContent = browser.i18n.getMessage('generatingButton') || 'Generating...';
+		generateBtn.disabled = true;
+	}
+
+	function setSendEmailButtonLoading(btn, isLoading) {
+		if (!btn) return;
+		btn.replaceChildren();
+		if (isLoading) {
+			const icon = document.createElement('i');
+			icon.className = 'fa fa-spinner fa-spin';
+			btn.appendChild(icon);
+
+			const msg = browser.i18n.getMessage('sendingButton') || 'Sending...';
+			btn.appendChild(document.createTextNode(' ' + msg));
+			btn.disabled = true;
+		} else {
+			const icon = document.createElement('i');
+			icon.className = 'fa fa-paper-plane';
+			btn.appendChild(icon);
+
+			const msg = browser.i18n.getMessage('sendEmailButton') || 'Send Email';
+			const span = document.createElement('span');
+			span.textContent = msg;
+			btn.appendChild(document.createTextNode(' '));
+			btn.appendChild(span);
+			btn.disabled = false;
+		}
+	}
+
+	function updateGenerateButtonState() {
+		const generateBtn = document.getElementById('generateReport');
+		if (!generateBtn) {
+			return;
+		}
+
+		const platformUsername = document.getElementById('platformUsername');
+
+		const applyGenerateButtonState = () => {
+			if (!generateBtn.classList.contains('loading')) {
+				generateBtn.disabled = false;
+			}
+		};
+
+		const inputsToBind = [
+			platformUsername,
+			document.getElementById('githubUsername'),
+			document.getElementById('gitlabUsername'),
+			document.getElementById('codebergUsername'),
+			document.getElementById('dropdown-githubUsername'),
+			document.getElementById('dropdown-gitlabUsername'),
+			document.getElementById('dropdown-codebergUsername'),
+		].filter(Boolean);
+
+		inputsToBind.forEach((inp) => {
+			if (!inp.dataset.generateButtonStateBound) {
+				inp.addEventListener('input', applyGenerateButtonState);
+				inp.addEventListener('change', applyGenerateButtonState);
+				inp.dataset.generateButtonStateBound = 'true';
+			}
+		});
+
+		if (!generateBtn.dataset.generateButtonStateObserved && typeof MutationObserver !== 'undefined') {
+			const observer = new MutationObserver(() => {
+				applyGenerateButtonState();
+			});
+
+			observer.observe(generateBtn, {
+				attributes: true,
+				attributeFilter: ['disabled'],
+			});
+
+			generateBtn.dataset.generateButtonStateObserved = 'true';
+		}
+
+		applyGenerateButtonState();
+	}
+
+	window.updateGenerateButtonState = updateGenerateButtonState;
+	window.updateCopyButtonState = updateCopyButtonState;
+
+	function updateCopyButtonState() {
+		const copyBtn = document.getElementById('copyReport');
+		const scrumReport = document.getElementById('scrumReport');
+		if (!copyBtn || !scrumReport) {
+			return;
+		}
+
+		const textContent = scrumReport.textContent;
+		const cacheClearedText =
+			(typeof browser !== 'undefined' && browser.i18n ? browser.i18n.getMessage('cacheClearedMessage') : null) ||
+			(typeof chrome !== 'undefined' && chrome.i18n ? chrome.i18n.getMessage('cacheClearedMessage') : null) ||
+			'Cache cleared successfully. Click "Generate" to fetch fresh data.';
+
+		if (textContent === cacheClearedText) {
+			scrumReport.dataset.copyPlaceholder = 'true';
+		}
+
+		const isDisabled = scrumReport.dataset.copyPlaceholder === 'true' || !scrumReport.textContent.trim();
+		copyBtn.disabled = isDisabled;
+		const sendReportEmail = document.getElementById('sendReportEmail');
+		if (sendReportEmail) {
+			sendReportEmail.disabled = isDisabled;
+		}
+	}
+
+	async function bootstrapScrumReportOnPopupLoad(generateBtn) {
+		console.log('[BOOTSTRAP] bootstrapScrumReportOnPopupLoad called');
+
+		if (typeof window.generateScrumReport !== 'function') {
+			return;
+		}
+
+		const scrumReport = document.getElementById('scrumReport');
+		if (!scrumReport) {
+			return;
+		}
+
+		const storage = await storageLocalGet([
+			'platform',
+			'selectedPlatforms',
+			'cacheInput',
+			'githubCache',
+			'gitlabCache',
+			'codebergCache',
+			'githubUsername',
+			'gitlabUsername',
+			'codebergUsername',
+			'platformUsername',
+			'useRepoFilter',
+			'selectedRepos',
+			'useGitlabRepoFilter',
+			'selectedGitlabRepos',
+			'orgName',
+			'gitlabGroupName',
+			'showCommits',
+			'onlyIssues',
+			'onlyPRs',
+			'onlyRevPRs',
+			'onlyMergedPRs',
+			'includeNextPlans',
+			'includeBlockers',
+			'selectedTimeframe',
+			'yesterdayContribution',
+			'weeklyContribution',
+			'startingDate',
+			'endingDate',
+			'lastScrumReportHtml',
+			'lastScrumReportPlatform',
+			'lastScrumReportCacheKey',
+			'lastScrumReportUsername',
+			'lastScrumReportIdentity',
+			'githubLastScrumReportHtml',
+			'gitlabLastScrumReportHtml',
+			'codebergLastScrumReportHtml',
+		]);
+
+		const ttlMinutes = parsePositiveInt(storage.cacheInput) ?? 10;
+		const ttlMs = ttlMinutes * 60 * 1000;
+
+		const activePlatforms = (
+			Array.isArray(storage.selectedPlatforms) ? storage.selectedPlatforms : storage.platform ? [storage.platform] : []
+		)
+			.slice()
+			.sort();
+
+		if (activePlatforms.length === 0) {
+			if (generateBtn) generateBtn.disabled = false;
+			return;
+		}
+
+		const hasAllUsernames = activePlatforms.every((p) => {
+			const u = storage[`${p}Username`] || (p === storage.platform ? storage.platformUsername : '');
+			return Boolean(u?.trim());
+		});
+		if (!hasAllUsernames) {
+			if (generateBtn) generateBtn.disabled = false;
+			return;
+		}
+
+		const platformCaches = {
+			github: storage.githubCache,
+			gitlab: storage.gitlabCache,
+			codeberg: storage.codebergCache,
+		};
+
+		const currentIdentity = window.reportIdentityUtils?.buildReportIdentity(storage);
+		const persistedIdentity = storage.lastScrumReportIdentity;
+		let lastScrumReportHtml = storage.lastScrumReportHtml;
+		if (!lastScrumReportHtml && activePlatforms.length === 1) {
+			const p = activePlatforms[0];
+			lastScrumReportHtml = storage[`${p}LastScrumReportHtml`];
+		}
+		const reportEmpty = !scrumReport.innerHTML || !scrumReport.innerHTML.trim();
+
+		let isMatch = false;
+		if (persistedIdentity && currentIdentity) {
+			isMatch = window.reportIdentityUtils.isIdentityMatch(persistedIdentity, currentIdentity);
+		} else if (!storage.selectedPlatforms || storage.selectedPlatforms.length <= 1) {
+			// Legacy fallback for single-platform reports
+			const activePlatform = storage.platform || 'github';
+			const legacyExpectedUser =
+				activePlatform === 'gitlab'
+					? storage.gitlabUsername || storage.platformUsername
+					: activePlatform === 'codeberg'
+						? storage.codebergUsername || storage.platformUsername
+						: storage.githubUsername || storage.platformUsername;
+			const isLegacyUserMatch = storage.lastScrumReportUsername
+				? storage.lastScrumReportUsername === legacyExpectedUser
+				: storage.lastScrumReportCacheKey &&
+					legacyExpectedUser &&
+					storage.lastScrumReportCacheKey.startsWith(`${legacyExpectedUser}-`);
+			const legacyCacheKey = platformCaches[activePlatform]?.cacheKey ?? null;
+			isMatch =
+				(!storage.lastScrumReportCacheKey || storage.lastScrumReportCacheKey === legacyCacheKey) &&
+				Boolean(isLegacyUserMatch);
+		}
+
+		const allCachesValid = window.reportIdentityUtils?.areActivePlatformCachesValid
+			? window.reportIdentityUtils.areActivePlatformCachesValid(
+					activePlatforms,
+					platformCaches,
+					ttlMs,
+					currentIdentity?.usernames,
+				)
+			: false;
+
+		if (reportEmpty && lastScrumReportHtml && isMatch) {
+			scrumReport.innerHTML = sanitizeHtml(lastScrumReportHtml);
+			delete scrumReport.dataset.copyPlaceholder;
+			updateCopyButtonState();
+
+			if (allCachesValid) {
+				if (generateBtn) generateBtn.disabled = false;
+				return;
+			}
+		}
+
+		if (generateBtn) setGenerateButtonLoading(generateBtn, true);
+		window.generateScrumReport();
+	}
+
 	function initializePopup() {
-		// Migration: Handle existing users with old platformUsername storage
-		chrome?.storage.local.get(['platform', 'platformUsername'], (result) => {
+		browser.storage.local.get(['platform', 'platformUsername']).then((result) => {
 			if (result.platformUsername && result.platform) {
-				// Migrate old platformUsername to platform-specific storage
 				const platformUsernameKey = `${result.platform}Username`;
-				chrome?.storage.local.set({ [platformUsernameKey]: result.platformUsername });
-				// Remove the old key
-				chrome?.storage.local.remove(['platformUsername']);
+				browser.storage.local.set({ [platformUsernameKey]: result.platformUsername });
+				browser.storage.local.remove(['platformUsername']);
 				console.log(`[MIGRATION] Migrated platformUsername to ${platformUsernameKey}`);
 			}
 		});
@@ -395,19 +866,27 @@ document.addEventListener('DOMContentLoaded', () => {
 		const onlyIssuesCheckbox = document.getElementById('onlyIssues');
 		const onlyPRsCheckbox = document.getElementById('onlyPRs');
 		const onlyRevPRsCheckbox = document.getElementById('onlyRevPRs');
+		const onlyMergedPRsCheckbox = document.getElementById('onlyMergedPRs');
+		const includeNextPlansCheckbox = document.getElementById('includeNextPlans');
 
 		const githubTokenInput = document.getElementById('githubToken');
 		const cacheInput = document.getElementById('cacheInput');
-		const enableToggleSwitch = document.getElementById('enable');
 		const yesterdayRadio = document.getElementById('yesterdayContribution');
+		const weeklyRadio = document.getElementById('weeklyContribution');
 		const startingDateInput = document.getElementById('startingDate');
 		const endingDateInput = document.getElementById('endingDate');
 		const platformUsername = document.getElementById('platformUsername');
+		const usernameError = document.getElementById('usernameError');
+		const githubUsernameInput = document.getElementById('githubUsername');
+		const gitlabUsernameInput = document.getElementById('gitlabUsername');
+		const codebergUsernameInput = document.getElementById('codebergUsername');
+		const gitlabGroupInput = document.getElementById('gitlabGroupInput');
 
-		chrome?.storage.local.get(
-			[
+		browser.storage.local
+			.get([
 				'projectName',
 				'orgName',
+				'gitlabGroupName',
 				'userReason',
 				'showOpenLabel',
 				'showCommits',
@@ -416,18 +895,36 @@ document.addEventListener('DOMContentLoaded', () => {
 				'onlyIssues',
 				'onlyPRs',
 				'onlyRevPRs',
-				'enableToggle',
+				'onlyMergedPRs',
+				'includeNextPlans',
 				'yesterdayContribution',
+				'weeklyContribution',
 				'startingDate',
 				'endingDate',
 				'selectedTimeframe',
+				'selectedPlatforms',
 				'platform',
 				'githubUsername',
 				'gitlabUsername',
-			],
-			(result) => {
+				'codebergUsername',
+				'codebergToken',
+				'codebergApiBaseUrl',
+			])
+			.then((result) => {
 				if (result.projectName) projectNameInput.value = result.projectName;
 				if (result.orgName) orgInput.value = result.orgName;
+				if (githubUsernameInput && result.githubUsername) githubUsernameInput.value = result.githubUsername;
+				if (gitlabUsernameInput && result.gitlabUsername) gitlabUsernameInput.value = result.gitlabUsername;
+				if (codebergUsernameInput && result.codebergUsername) codebergUsernameInput.value = result.codebergUsername;
+				const dropdownGh = document.getElementById('dropdown-githubUsername');
+				const dropdownGl = document.getElementById('dropdown-gitlabUsername');
+				const dropdownCb = document.getElementById('dropdown-codebergUsername');
+				if (dropdownGh && result.githubUsername) dropdownGh.value = result.githubUsername;
+				if (dropdownGl && result.gitlabUsername) dropdownGl.value = result.gitlabUsername;
+				if (dropdownCb && result.codebergUsername) dropdownCb.value = result.codebergUsername;
+				if (gitlabGroupInput) {
+					gitlabGroupInput.value = result.gitlabGroupName ?? (result.platform === 'gitlab' ? result.orgName : '') ?? '';
+				}
 				if (result.userReason) userReasonInput.value = result.userReason;
 				if (typeof result.showOpenLabel !== 'undefined') {
 					showOpenLabelCheckbox.checked = result.showOpenLabel;
@@ -437,75 +934,383 @@ document.addEventListener('DOMContentLoaded', () => {
 				if (typeof result.showCommits !== 'undefined') showCommitsCheckbox.checked = result.showCommits;
 				if (typeof result.onlyIssues !== 'undefined') {
 					onlyIssuesCheckbox.checked = result.onlyIssues;
+				} else {
+					onlyIssuesCheckbox.checked = true;
 				}
 				if (typeof result.onlyPRs !== 'undefined') {
 					onlyPRsCheckbox.checked = result.onlyPRs;
+				} else {
+					onlyPRsCheckbox.checked = true;
 				}
 				if (typeof result.onlyRevPRs !== 'undefined') {
 					onlyRevPRsCheckbox.checked = result.onlyRevPRs;
+				} else {
+					onlyRevPRsCheckbox.checked = true;
 				}
-
-				// Reconcile mutually exclusive "Only Issues" and "Only PRs" flags on initialization.
-				// If both are somehow true in storage (e.g., from an older version or manual edits),
-				// prefer "Only Issues" and clear "Only PRs", then persist the corrected state.
-				if (onlyIssuesCheckbox.checked && onlyPRsCheckbox.checked) {
-					onlyPRsCheckbox.checked = false;
-					if (typeof chrome !== 'undefined' && chrome?.storage && chrome?.storage.sync) {
-						chrome?.storage.sync.set({ onlyPRs: false });
-					}
+				if (typeof result.onlyMergedPRs !== 'undefined') {
+					onlyMergedPRsCheckbox.checked = result.onlyMergedPRs;
+				} else {
+					onlyMergedPRsCheckbox.checked = true;
+				}
+				if (typeof result.includeNextPlans !== 'undefined') {
+					includeNextPlansCheckbox.checked = result.includeNextPlans;
+				} else {
+					includeNextPlansCheckbox.checked = true;
 				}
 				if (result.githubToken) githubTokenInput.value = result.githubToken;
 				if (result.cacheInput) cacheInput.value = result.cacheInput;
-				if (enableToggleSwitch) {
-					if (typeof result.enableToggle !== 'undefined') {
-						enableToggleSwitch.checked = result.enableToggle;
-					} else {
-						enableToggleSwitch.checked = true; // Default to enabled
-					}
-				}
 				if (typeof result.yesterdayContribution !== 'undefined') yesterdayRadio.checked = result.yesterdayContribution;
+				if (typeof result.weeklyContribution !== 'undefined') weeklyRadio.checked = result.weeklyContribution;
 				if (result.startingDate) startingDateInput.value = result.startingDate;
 				if (result.endingDate) endingDateInput.value = result.endingDate;
+				const wasNormalizedOnLoad = window.scrumDateRangeUtils.normalizeDateRangeValues(
+					startingDateInput,
+					endingDateInput,
+				);
+				if (wasNormalizedOnLoad) {
+					window.scrumDateRangeUtils.persistDateRange(startingDateInput, endingDateInput);
+				}
+
+				if (codebergTokenInput && result.codebergToken) codebergTokenInput.value = result.codebergToken;
+				if (codebergApiBaseUrlInput)
+					codebergApiBaseUrlInput.value = result.codebergApiBaseUrl || 'https://codeberg.org/api/v1';
 
 				// Load platform-specific username
 				const platform = result.platform || 'github';
+				lastPlatform = platform;
 				const platformUsernameKey = `${platform}Username`;
-				platformUsername.value = result[platformUsernameKey] || '';
-			},
-		);
+				if (platformUsername) {
+					platformUsername.value = result[platformUsernameKey] || result.githubUsername || '';
+				}
+				window.updateGenerateButtonState && window.updateGenerateButtonState();
+				checkOnlyPrsForShowCommits({ showWarning: false });
+				checkTokenForShowCommits();
+				checkTokenForMergedPRs();
+				checkTokenForNextPlans();
+				if (includeNextPlansCheckbox && includeNextPlansCheckbox.checked && window.loadAssignedIssues) {
+					window.loadAssignedIssues();
+				}
+			});
+
+		function dismissShortcutTooltipFocus(el) {
+			el?.blur?.();
+		}
 
 		// Button setup
 		const generateBtn = document.getElementById('generateReport');
 		const copyBtn = document.getElementById('copyReport');
+		const insertBtn = document.getElementById('insertInEmail');
+
+		updateCopyButtonState();
+
+		const scrumReportEl = document.getElementById('scrumReport');
+		if (scrumReportEl) {
+			scrumReportEl.addEventListener('input', () => {
+				if (scrumReportEl.dataset.copyPlaceholder === 'true') {
+					delete scrumReportEl.dataset.copyPlaceholder;
+				}
+				updateCopyButtonState();
+			});
+		}
+
+		if (insertBtn) {
+			insertBtn.addEventListener('click', () => {
+				if (!insertBtn._triggeredByShortcut) {
+					showPopupMessage(browser.i18n.getMessage('insertingInEmailNotification'));
+				}
+				const scrumReport = document.getElementById('scrumReport');
+				const content = scrumReport ? sanitizeHtml(scrumReport.innerHTML) : '';
+				const subject = buildScrumSubjectFromPopup();
+
+				if (!content) {
+					insertBtn._triggeredByShortcut = false;
+					dismissShortcutTooltipFocus(insertBtn);
+					return;
+				}
+
+				// Helper to handle insert-to-email failures consistently
+				const handleInsertFailure = (errorMsg) => {
+					console.warn('Insert to Email failed:', errorMsg);
+					const failureMessage =
+						browser.i18n.getMessage('insertToEmailFailedError') || 'open an email tab to insert report';
+					showPopupMessage(failureMessage, { variant: 'error' });
+				};
+
+				browser.tabs
+					.query({ active: true, currentWindow: true })
+					.then((tabs) => {
+						const tabId = tabs?.[0]?.id;
+						if (!tabId) {
+							handleInsertFailure('No active tab found');
+							return;
+						}
+
+						browser.tabs
+							.sendMessage(tabId, { action: 'insertReportToEmail', content, subject })
+							.then((response) => {
+								if (!response?.success) {
+									handleInsertFailure(response?.error);
+								} else {
+									if (response?.alreadyInserted) {
+										showPopupMessage(browser.i18n.getMessage('reportAlreadyInserted') || 'Report already inserted!', {
+											variant: 'info',
+										});
+									} else {
+										if (insertBtn._triggeredByShortcut) {
+											showShortcutNotification('insertedInEmailNotification');
+										} else {
+											showPopupMessage(browser.i18n.getMessage('insertedInEmailNotification'), { variant: 'success' });
+										}
+									}
+								}
+							})
+							.catch((error) => {
+								handleInsertFailure(error.message);
+							});
+					})
+					.catch((error) => {
+						handleInsertFailure('Failed to query tabs: ' + error.message);
+					})
+					.finally(() => {
+						insertBtn._triggeredByShortcut = false;
+						dismissShortcutTooltipFocus(insertBtn);
+					});
+			});
+		}
 
 		generateBtn.addEventListener('click', () => {
-			chrome?.storage.local.get(['platform'], (result) => {
-				const platform = result.platform || 'github';
-				const platformUsernameKey = `${platform}Username`;
+			window.hideRegenerateNotice();
+			browser.storage.local
+				.get([
+					'platform',
+					'selectedPlatforms',
+					'githubUsername',
+					'gitlabUsername',
+					'codebergUsername',
+					'codebergApiBaseUrl',
+				])
+				.then((result) => {
+					const selectedPlatforms = Array.isArray(result.selectedPlatforms)
+						? result.selectedPlatforms
+						: result.platform
+							? [result.platform]
+							: [];
 
-				chrome?.storage.local.set(
-					{
-						platform: platformSelect.value,
-						[platformUsernameKey]: platformUsername.value,
-					},
-					() => {
-						// Reload platform from storage before generating report
-						chrome?.storage.local.get(['platform'], (res) => {
-							platformSelect.value = res.platform || 'github';
-							updatePlatformUI(platformSelect.value);
-							generateBtn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Generating...';
-							generateBtn.disabled = true;
-							window.generateScrumReport && window.generateScrumReport();
+					if (selectedPlatforms.length === 0) {
+						showPopupMessage(browser.i18n.getMessage('selectPlatformWarning') || 'Please select a platform first', {
+							variant: 'error',
 						});
-					},
-				);
-			});
+						window.triggerInputError?.('platformDropdownBtn', {
+							focus: true,
+							clearOnInput: true,
+						});
+						generateBtn._triggeredByShortcut = false;
+						return;
+					}
+
+					// Check if any selected platform has a missing username
+					const platformDisplayNames = { github: 'GitHub', gitlab: 'GitLab', codeberg: 'Codeberg' };
+					const missingPlatforms = [];
+					for (const p of selectedPlatforms) {
+						const inputEl = document.getElementById(`dropdown-${p}Username`) || document.getElementById(`${p}Username`);
+						const val = inputEl?.value?.trim() || result[`${p}Username`]?.trim();
+						if (!val) {
+							missingPlatforms.push(p);
+						}
+					}
+
+					if (missingPlatforms.length > 0) {
+						if (customDropdown && dropdownList) {
+							customDropdown.classList.add('open');
+							dropdownList.classList.remove('hidden');
+						}
+
+						const errorMsgs = [];
+						missingPlatforms.forEach((p, idx) => {
+							const displayName = platformDisplayNames[p] || p;
+							const errorMsg =
+								browser.i18n.getMessage(`${p}UsernameRequiredError`) || `Please enter your ${displayName} username`;
+							errorMsgs.push(errorMsg);
+
+							const container = document.getElementById(`dropdown-${p}UsernameContainer`);
+							if (container) {
+								container.classList.remove('hidden');
+							}
+
+							const targetInputId = document.getElementById(`dropdown-${p}Username`)
+								? `dropdown-${p}Username`
+								: `${p}Username`;
+
+							const isFirst = idx === 0;
+							window.triggerInputError?.(targetInputId, {
+								focus: isFirst,
+								scroll: isFirst,
+								clearOnInput: true,
+							});
+						});
+
+						showPopupMessage(errorMsgs.join('\n'), { variant: 'error' });
+						generateBtn._triggeredByShortcut = false;
+						return;
+					}
+
+					if (!generateBtn._triggeredByShortcut) {
+						showPopupMessage(browser.i18n.getMessage('generatingReportNotification'));
+					}
+
+					const platform = selectedPlatforms[0] || result.platform || '';
+					const codebergApiBaseUrl = result.codebergApiBaseUrl || 'https://codeberg.org/api/v1';
+
+					const proceedWithReport = () => {
+						if (customDropdown && dropdownList) {
+							customDropdown.classList.remove('open');
+							dropdownList.classList.add('hidden');
+						}
+						platformUsername.classList.remove('input-error');
+						[
+							'githubUsername',
+							'gitlabUsername',
+							'codebergUsername',
+							'dropdown-githubUsername',
+							'dropdown-gitlabUsername',
+							'dropdown-codebergUsername',
+						].forEach((id) => {
+							document.getElementById(id)?.classList.remove('input-error');
+						});
+						usernameError.classList.remove('errorMessage');
+						usernameError.textContent = '';
+						const platformUsernameKey = platform ? `${platform}Username` : '';
+
+						const updates = {
+							platform: platformSelect.value || platform,
+						};
+						['github', 'gitlab', 'codeberg'].forEach((p) => {
+							const dropdownVal = document.getElementById(`dropdown-${p}Username`)?.value?.trim();
+							const settingsVal = document.getElementById(`${p}Username`)?.value?.trim();
+							const val = dropdownVal || settingsVal;
+							if (val) {
+								updates[`${p}Username`] = val;
+							}
+						});
+						if (platformUsernameKey && platformUsername) {
+							if (updates[platformUsernameKey]) {
+								platformUsername.value = updates[platformUsernameKey];
+							} else if (platformUsername.value?.trim()) {
+								updates[platformUsernameKey] = platformUsername.value.trim();
+							}
+						}
+
+						return browser.storage.local.set(updates).then(() => {
+							// Reload platform from storage before generating report
+							return browser.storage.local.get(['platform', 'selectedPlatforms']).then((res) => {
+								platformSelect.value = res.platform || '';
+								const platformsToUse = Array.isArray(res.selectedPlatforms)
+									? res.selectedPlatforms
+									: res.platform
+										? [res.platform]
+										: [];
+								updatePlatformUI(platformsToUse);
+								setGenerateButtonLoading(generateBtn, true);
+								window.generateScrumReport && window.generateScrumReport();
+								generateBtn._triggeredByShortcut = false;
+							});
+						});
+					};
+
+					const isCodebergSelected = selectedPlatforms.includes('codeberg') || platformSelect.value === 'codeberg';
+
+					if (isCodebergSelected && !codebergApiBaseUrl.includes('codeberg.org')) {
+						try {
+							const parsedUrl = new URL(codebergApiBaseUrl);
+							const originPattern = `${parsedUrl.protocol}//${parsedUrl.host}/*`;
+							return browser.permissions
+								.contains({
+									origins: [originPattern],
+								})
+								.then((hasPerm) => {
+									if (!hasPerm) {
+										return browser.permissions
+											.request({
+												origins: [originPattern],
+											})
+											.then((granted) => {
+												if (granted) {
+													return proceedWithReport();
+												} else {
+													showPopupMessage(
+														'Host permission is required to fetch data from self-hosted instance ' + parsedUrl.host,
+														'error',
+													);
+												}
+											});
+									} else {
+										return proceedWithReport();
+									}
+								});
+						} catch (e) {
+							console.error('Invalid Codeberg API URL:', e);
+							return proceedWithReport();
+						}
+					} else {
+						return proceedWithReport();
+					}
+				})
+				.finally(() => {
+					if (generateBtn._triggeredByShortcut) {
+						dismissShortcutTooltipFocus(generateBtn);
+						generateBtn._triggeredByShortcut = false;
+					}
+				});
 		});
 
 		copyBtn.addEventListener('click', function () {
+			if (!this._triggeredByShortcut) {
+				showPopupMessage(browser.i18n.getMessage('copyingReportNotification'));
+			}
 			const scrumReport = document.getElementById('scrumReport');
+			if (!scrumReport) {
+				this._triggeredByShortcut = false;
+				return;
+			}
+			if (scrumReport.dataset.copyPlaceholder === 'true') {
+				this._triggeredByShortcut = false;
+				return;
+			}
+			const reportHtml = sanitizeHtml(scrumReport.innerHTML);
 			const tempDiv = document.createElement('div');
-			tempDiv.innerHTML = scrumReport.innerHTML;
+			tempDiv.innerHTML = reportHtml;
+			if (!(tempDiv.textContent || '').trim()) {
+				this._triggeredByShortcut = false;
+				return;
+			}
+
+			const darkMode = document.body.classList.contains('dark-mode');
+
+			//remove background styles
+			tempDiv.querySelectorAll('*').forEach((el) => {
+				const text = el.textContent?.trim().toLowerCase();
+
+				const isStatusBadge = el.classList.contains('State') || el.classList.contains('state');
+				if (isStatusBadge || text === 'open' || text === 'closed' || text === 'merged' || text === 'draft') {
+					return;
+				}
+
+				el.style.backgroundColor = 'transparent';
+				el.style.background = 'transparent';
+				el.style.backgroundImage = 'none';
+
+				const inlineColor = (el.style.color || '').replace(/\s+/g, '').toLowerCase();
+				const isCommitHeadline =
+					el.classList.contains('commitMessageHeadline') ||
+					inlineColor === '#2563eb' ||
+					inlineColor === 'rgb(37,99,235)';
+				const isLink = el.tagName === 'A';
+
+				// Change color only if it is darkmode and not a commit headline and not a PR link
+				if (darkMode && !isCommitHeadline && !isLink) {
+					el.style.color = '#000';
+				}
+			});
 			document.body.appendChild(tempDiv);
 			tempDiv.style.position = 'absolute';
 			tempDiv.style.left = '-9999px';
@@ -518,17 +1323,175 @@ document.addEventListener('DOMContentLoaded', () => {
 
 			try {
 				document.execCommand('copy');
-				this.innerHTML = `<i class="fa fa-check"></i> ${chrome?.i18n.getMessage('copiedButton')}`;
+				if (this._triggeredByShortcut) {
+					const notificationKey =
+						browser?.i18n && browser.i18n.getMessage('copiedReportNotification')
+							? 'copiedReportNotification'
+							: 'copiedButton';
+					showShortcutNotification(notificationKey, 'success');
+				} else {
+					showPopupMessage(browser.i18n.getMessage('copiedReportNotification'), { variant: 'success' });
+				}
+				this.innerHTML = `<i class="fa fa-check"></i> ${browser?.i18n.getMessage('copiedButton')}`;
 				setTimeout(() => {
-					this.innerHTML = `<i class="fa fa-copy"></i> ${chrome?.i18n.getMessage('copyReportButton')}`;
+					this.innerHTML = `<i class="fa fa-copy"></i> ${browser.i18n.getMessage('copyReportButton')}`;
 				}, 2000);
 			} catch (err) {
 				console.error('Failed to copy: ', err);
 			} finally {
+				this._triggeredByShortcut = false;
+				dismissShortcutTooltipFocus(this);
 				selection.removeAllRanges();
 				document.body.removeChild(tempDiv);
 			}
 		});
+
+		const sendReportEmailBtn = document.getElementById('sendReportEmail');
+		if (sendReportEmailBtn && window.isTauri) {
+			sendReportEmailBtn.addEventListener('click', async () => {
+				const scrumReport = document.getElementById('scrumReport');
+				if (!scrumReport) return;
+				const htmlBody = sanitizeHtml(scrumReport.innerHTML);
+				if (!htmlBody.trim() || scrumReport.dataset.copyPlaceholder === 'true') {
+					return;
+				}
+
+				// Show loading state
+				setSendEmailButtonLoading(sendReportEmailBtn, true);
+
+				// Retrieve settings from storage
+				try {
+					const settings = await browser.storage.local.get([
+						'smtpSenderEmail',
+						'smtpServer',
+						'smtpPort',
+						'smtpUsername',
+						'smtpPassword',
+						'smtpRecipients',
+					]);
+
+					const senderEmail = (settings.smtpSenderEmail || '').trim();
+					const host = (settings.smtpServer || '').trim();
+					const port = parseInt(settings.smtpPort, 10) || 587;
+					const username = (settings.smtpUsername || '').trim();
+					const password = settings.smtpPassword || '';
+					const recipientsRaw = (settings.smtpRecipients || '').trim();
+
+					if (!senderEmail || !host || !username || !password || !recipientsRaw) {
+						showPopupMessage(
+							browser.i18n.getMessage('smtpMissingFieldsError') ||
+								'Please configure all SMTP settings in Mail Settings first.',
+							{ variant: 'error' },
+						);
+						setSendEmailButtonLoading(sendReportEmailBtn, false);
+						return;
+					}
+
+					// Split recipients by comma
+					const recipients = recipientsRaw
+						.split(',')
+						.map((r) => r.trim())
+						.filter(Boolean);
+					if (recipients.length === 0) {
+						showPopupMessage(
+							browser.i18n.getMessage('smtpMissingFieldsError') || 'Please configure recipients first.',
+							{ variant: 'error' },
+						);
+						setSendEmailButtonLoading(sendReportEmailBtn, false);
+						return;
+					}
+
+					// Validate email formats
+					const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+					if (!emailRegex.test(senderEmail)) {
+						showPopupMessage(
+							browser.i18n.getMessage('smtpInvalidEmailError', [senderEmail]) ||
+								`Invalid email address: ${senderEmail}`,
+							{ variant: 'error' },
+						);
+						setSendEmailButtonLoading(sendReportEmailBtn, false);
+						return;
+					}
+					for (const recipient of recipients) {
+						if (!emailRegex.test(recipient)) {
+							showPopupMessage(
+								browser.i18n.getMessage('smtpInvalidEmailError', [recipient]) || `Invalid email address: ${recipient}`,
+								{ variant: 'error' },
+							);
+							setSendEmailButtonLoading(sendReportEmailBtn, false);
+							return;
+						}
+					}
+
+					// Build subject
+					const subject = buildScrumSubjectFromPopup();
+
+					// Call Tauri command
+					const invoke = window.__TAURI__.core.invoke;
+					const sentRecipients = [];
+					const failedRecipients = [];
+					let lastError = null;
+
+					for (const toEmail of recipients) {
+						try {
+							await invoke('send_smtp_email', {
+								host,
+								port,
+								username,
+								password,
+								fromEmail: senderEmail,
+								toEmail,
+								subject,
+								body: htmlBody,
+							});
+							sentRecipients.push(toEmail);
+						} catch (err) {
+							console.error(`[SMTP] Error sending email to ${toEmail}:`, err);
+							failedRecipients.push(toEmail);
+							lastError = err;
+						}
+					}
+
+					if (failedRecipients.length === 0) {
+						showPopupMessage(browser.i18n.getMessage('smtpSendSuccess') || 'Report sent successfully via email!', {
+							variant: 'success',
+						});
+						sendReportEmailBtn.replaceChildren();
+						const checkIcon = document.createElement('i');
+						checkIcon.className = 'fa fa-check';
+						sendReportEmailBtn.appendChild(checkIcon);
+						const sentMsg = browser.i18n.getMessage('sentButton') || 'Sent';
+						sendReportEmailBtn.appendChild(document.createTextNode(' ' + sentMsg));
+					} else if (sentRecipients.length === 0) {
+						const errMsg = typeof lastError === 'string' ? lastError : lastError.message || String(lastError);
+						showPopupMessage((browser.i18n.getMessage('smtpSendFailed') || 'Failed to send email: ') + errMsg, {
+							variant: 'error',
+						});
+					} else {
+						const partialMsg =
+							browser.i18n.getMessage('smtpPartialSuccess', [
+								String(sentRecipients.length),
+								String(recipients.length),
+								failedRecipients.join(', '),
+							]) || `Sent to ${sentRecipients.length}/${recipients.length}; failed: ${failedRecipients.join(', ')}`;
+						showPopupMessage(partialMsg, {
+							variant: 'error',
+						});
+					}
+
+					setTimeout(() => {
+						setSendEmailButtonLoading(sendReportEmailBtn, false);
+					}, 2000);
+				} catch (err) {
+					console.error('[SMTP] Error in email send handler:', err);
+					const errMsg = typeof err === 'string' ? err : err.message || String(err);
+					showPopupMessage((browser.i18n.getMessage('smtpSendFailed') || 'Failed to send email: ') + errMsg, {
+						variant: 'error',
+					});
+					setSendEmailButtonLoading(sendReportEmailBtn, false);
+				}
+			});
+		}
 
 		// Custom date container click handler
 		document.getElementById('customDateContainer').addEventListener('click', () => {
@@ -542,137 +1505,243 @@ document.addEventListener('DOMContentLoaded', () => {
 			startDateInput.readOnly = false;
 			endDateInput.readOnly = false;
 
-			chrome?.storage.local.set({
+			browser.storage.local.set({
 				yesterdayContribution: false,
+				weeklyContribution: false,
 				selectedTimeframe: null,
 			});
 		});
 
-		chrome?.storage.local.get(['selectedTimeframe', 'yesterdayContribution', 'startingDate', 'endingDate'], (items) => {
-			console.log('Restoring state:', items);
+		browser.storage.local
+			.get(['selectedTimeframe', 'yesterdayContribution', 'weeklyContribution', 'startingDate', 'endingDate'])
+			.then((items) => {
+				console.log('Restoring state:', typeof logRedaction === 'function' ? logRedaction(items) : items);
 
-			if (items.startingDate && items.endingDate && !items.yesterdayContribution) {
-				const startDateInput = document.getElementById('startingDate');
-				const endDateInput = document.getElementById('endingDate');
+				if (items.startingDate && items.endingDate && !items.yesterdayContribution && !items.weeklyContribution) {
+					const startDateInput = document.getElementById('startingDate');
+					const endDateInput = document.getElementById('endingDate');
 
-				if (startDateInput && endDateInput) {
-					startDateInput.value = items.startingDate;
-					endDateInput.value = items.endingDate;
-					startDateInput.readOnly = false;
-					endDateInput.readOnly = false;
+					if (startDateInput && endDateInput) {
+						startDateInput.value = items.startingDate;
+						endDateInput.value = items.endingDate;
+						startDateInput.readOnly = false;
+						endDateInput.readOnly = false;
+					}
+					document.querySelectorAll('input[name="timeframe"]').forEach((radio) => {
+						radio.checked = false;
+						radio.dataset.wasChecked = 'false';
+					});
+					return;
 				}
-				document.querySelectorAll('input[name="timeframe"]').forEach((radio) => {
-					radio.checked = false;
-					radio.dataset.wasChecked = 'false';
-				});
-				return;
-			}
 
-			if (!items.selectedTimeframe) {
-				items.selectedTimeframe = 'yesterdayContribution';
-				items.yesterdayContribution = true;
-			}
-
-			const radio = document.getElementById(items.selectedTimeframe);
-			if (radio) {
-				radio.checked = true;
-				radio.dataset.wasChecked = 'true';
-
-				const startDateInput = document.getElementById('startingDate');
-				const endDateInput = document.getElementById('endingDate');
-
-				if (items.selectedTimeframe === 'yesterdayContribution') {
-					startDateInput.value = getYesterday();
-					endDateInput.value = getToday();
+				if (!items.selectedTimeframe) {
+					items.selectedTimeframe = 'yesterdayContribution';
+					items.yesterdayContribution = true;
 				}
-				startDateInput.readOnly = endDateInput.readOnly = true;
 
-				chrome?.storage.local.set({
-					startingDate: startDateInput.value,
-					endingDate: endDateInput.value,
-					yesterdayContribution: items.selectedTimeframe === 'yesterdayContribution',
-					selectedTimeframe: items.selectedTimeframe,
-				});
-			}
-		});
+				const radio = document.getElementById(items.selectedTimeframe);
+				if (radio) {
+					radio.checked = true;
+					radio.dataset.wasChecked = 'true';
+
+					const startDateInput = document.getElementById('startingDate');
+					const endDateInput = document.getElementById('endingDate');
+
+					if (items.selectedTimeframe === 'yesterdayContribution') {
+						startDateInput.value = getYesterday();
+						endDateInput.value = getYesterday();
+					} else if (items.selectedTimeframe === 'weeklyContribution') {
+						startDateInput.value = getWeekAgo();
+						endDateInput.value = getToday();
+					}
+					startDateInput.readOnly = endDateInput.readOnly = true;
+
+					browser.storage.local.set({
+						startingDate: startDateInput.value,
+						endingDate: endDateInput.value,
+						yesterdayContribution: items.selectedTimeframe === 'yesterdayContribution',
+						weeklyContribution: items.selectedTimeframe === 'weeklyContribution',
+						selectedTimeframe: items.selectedTimeframe,
+					});
+				}
+			});
 
 		// Save all fields to storage on input/change
-		projectNameInput.addEventListener('input', () => {
-			chrome?.storage.local.set({ projectName: projectNameInput.value });
-		});
+		if (projectNameInput) {
+			projectNameInput.addEventListener('input', () => {
+				browser.storage.local.set({ projectName: projectNameInput.value });
+			});
+		}
 
 		// Save to storage and validate ONLY when user clicks out (blur event)
 		orgInput.addEventListener('blur', () => {
 			const org = orgInput.value.trim().toLowerCase();
-			chrome?.storage.local.set({ orgName: org });
+			browser.storage.local.set({ orgName: org });
 
 			// Only validate if org name is not empty
 			if (org) {
-				validateOrgOnBlur(org);
+				handleOrgInputBlurValidation(org);
 			} else {
-				// Clear any existing toast if org is empty
-				const oldToast = document.getElementById('invalid-org-toast');
-				if (oldToast) oldToast.parentNode.removeChild(oldToast);
+				window.clearScrumHelperToast?.();
+				orgInput.classList.remove('input-error', 'shake-animation');
 			}
+		});
+		orgInput.addEventListener('input', () => {
+			orgInput.classList.remove('input-error', 'shake-animation');
 		});
 		if (userReasonInput) {
 			userReasonInput.addEventListener('input', () => {
-				chrome?.storage.local.set({ userReason: userReasonInput.value });
+				browser.storage.local.set({ userReason: userReasonInput.value });
 			});
 		}
-		showOpenLabelCheckbox.addEventListener('change', () => {
-			chrome?.storage.local.set({ showOpenLabel: showOpenLabelCheckbox.checked });
-		});
-		if (onlyIssuesCheckbox && onlyPRsCheckbox) {
-			onlyIssuesCheckbox.addEventListener('change', () => {
-				const checked = onlyIssuesCheckbox.checked;
-				chrome?.storage.local.set({ onlyIssues: checked }, () => {
-					if (checked && onlyPRsCheckbox.checked) {
-						// Uncheck the previously selected "Only PRs"
-						onlyPRsCheckbox.checked = false;
-						chrome?.storage.local.set({ onlyPRs: false });
+		const advancedCheckboxes = [
+			{ el: showOpenLabelCheckbox, key: 'showOpenLabel' },
+			{ el: onlyIssuesCheckbox, key: 'onlyIssues' },
+			{ el: onlyPRsCheckbox, key: 'onlyPRs', callback: () => checkOnlyPrsForShowCommits({ showWarning: false }) },
+			{ el: onlyRevPRsCheckbox, key: 'onlyRevPRs' },
+			{
+				el: onlyMergedPRsCheckbox,
+				key: 'onlyMergedPRs',
+				callback: () =>
+					checkTokenForMergedPRs({
+						showWarning: true,
+						animateWarning: true,
+						warningDurationMs: 3000,
+						persistState: true,
+					}),
+			},
+			{
+				el: showCommitsCheckbox,
+				key: 'showCommits',
+				beforeSave: () =>
+					checkOnlyPrsForShowCommits({ showWarning: true, animateWarning: true, warningDurationMs: 4000 }),
+				callback: () =>
+					checkTokenForShowCommits({
+						showWarning: true,
+						animateWarning: true,
+						warningDurationMs: 3000,
+						persistState: true,
+					}),
+			},
+			{
+				el: includeNextPlansCheckbox,
+				key: 'includeNextPlans',
+				callback: () => {
+					checkTokenForNextPlans({
+						showWarning: true,
+						animateWarning: true,
+						warningDurationMs: 3000,
+						persistState: true,
+					});
+					if (includeNextPlansCheckbox.checked) {
+						if (window.loadAssignedIssues) {
+							window.loadAssignedIssues();
+						}
+					} else {
+						const container = document.getElementById('assignedIssuesSelector');
+						if (container) {
+							container.style.display = 'none';
+							container.classList.add('hidden');
+						}
 					}
-				});
-			});
+				},
+			},
+		];
 
-			onlyPRsCheckbox.addEventListener('change', () => {
-				const checked = onlyPRsCheckbox.checked;
-				chrome?.storage.local.set({ onlyPRs: checked }, () => {
-					if (checked && onlyIssuesCheckbox.checked) {
-						// Uncheck the previously selected "Only Issues"
-						onlyIssuesCheckbox.checked = false;
-						chrome?.storage.local.set({ onlyIssues: false });
+		for (const { el, key, beforeSave, callback } of advancedCheckboxes) {
+			if (el) {
+				el.addEventListener('change', () => {
+					const originalValue = !el.checked;
+
+					if (beforeSave && !beforeSave()) {
+						if (el.checked !== originalValue) {
+							window.showRegenerateNotice();
+						}
+						return;
 					}
-				});
-			});
 
-			if (onlyRevPRsCheckbox) {
-				onlyRevPRsCheckbox.addEventListener('change', () => {
-					chrome?.storage.local.set({ onlyRevPRs: onlyRevPRsCheckbox.checked });
+					browser.storage.local.set({ [key]: el.checked }, () => {
+						if (callback) callback();
+						if (el.checked !== originalValue) {
+							window.showRegenerateNotice();
+						}
+					});
 				});
 			}
 		}
-		showCommitsCheckbox.addEventListener('change', () => {
-			chrome?.storage.local.set({ showCommits: showCommitsCheckbox.checked });
-		});
-		githubTokenInput.addEventListener('input', () => {
-			chrome?.storage.local.set({ githubToken: githubTokenInput.value });
-		});
-		cacheInput.addEventListener('input', () => {
-			chrome?.storage.local.set({ cacheInput: cacheInput.value });
-		});
+		if (githubTokenInput) {
+			githubTokenInput.addEventListener('input', () => {
+				const trimmed = githubTokenInput.value.trim();
+				browser.storage.local.get(['githubToken']).then((items) => {
+					const currentStored = items.githubToken || '';
+					if (trimmed !== currentStored) {
+						browser.storage.local.set({ githubToken: trimmed });
+					}
+				});
+			});
+			githubTokenInput.addEventListener('change', () => {
+				const trimmed = githubTokenInput.value.trim();
+				githubTokenInput.value = trimmed;
+				browser.storage.local.get(['githubToken']).then((items) => {
+					const currentStored = items.githubToken || '';
+					if (trimmed !== currentStored) {
+						browser.storage.local.set({ githubToken: trimmed }).then(() => {
+							triggerRepoFetchIfEnabled();
+						});
+					}
+				});
+			});
+			githubTokenInput.addEventListener('blur', () => {
+				githubTokenInput.value = githubTokenInput.value.trim();
+			});
+		}
+		if (codebergTokenInput) {
+			codebergTokenInput.addEventListener('input', () => {
+				browser.storage.local.set({ codebergToken: codebergTokenInput.value });
+				checkTokenForShowCommits({ persistState: false });
+				checkTokenForNextPlans({ persistState: false });
+			});
+		}
+		if (codebergApiBaseUrlInput) {
+			codebergApiBaseUrlInput.addEventListener('input', () => {
+				const val = codebergApiBaseUrlInput.value.trim() || 'https://codeberg.org/api/v1';
+				browser.storage.local.set({ codebergApiBaseUrl: val });
+			});
+		}
+		if (gitlabTokenInput) {
+			gitlabTokenInput.addEventListener('input', () => {
+				checkTokenForShowCommits({ persistState: false });
+			});
+		}
+		if (cacheInput) {
+			cacheInput.addEventListener('input', () => {
+				browser.storage.local.set({ cacheInput: cacheInput.value });
+			});
+		}
 
 		// Display mode (popup / sidepanel)
 		// Apply the stored display mode class on next launch
 		function applyDisplayModeClass(mode) {
+			// If opened via Firefox sidebar_action, force sidepanel mode
+			if (window.location.search.includes('view=sidebar')) {
+				mode = 'sidepanel';
+				document.documentElement.classList.add('firefox-sidebar');
+				document.body.classList.add('firefox-sidebar');
+			}
+
 			const className = mode === 'popup' ? 'mode-popup' : 'mode-sidepanel';
-			document.documentElement.classList.remove('mode-popup', 'mode-sidepanel');
-			body.classList.remove('mode-popup', 'mode-sidepanel');
-			document.documentElement.classList.add(className);
-			body.classList.add(className);
+			if (!document.documentElement.classList.contains(className)) {
+				document.documentElement.classList.remove('mode-popup', 'mode-sidepanel');
+				body.classList.remove('mode-popup', 'mode-sidepanel');
+				document.documentElement.classList.add(className);
+				body.classList.add(className);
+			}
 		}
 
-		chrome?.storage.local.get({ displayMode: 'sidePanel' }, (result) => {
+		const defaultDisplayMode =
+			window.isTauri || browser.sidebarAction?.toggle || browser.sidePanel?.open ? 'sidePanel' : 'popup';
+
+		browser.storage.local.get({ displayMode: defaultDisplayMode }).then((result) => {
 			applyDisplayModeClass(result.displayMode);
 		});
 
@@ -680,70 +1749,145 @@ document.addEventListener('DOMContentLoaded', () => {
 		const displayModeNotice = document.getElementById('displayModeNotice');
 		const displayModeNoticeText = document.getElementById('displayModeNoticeText');
 		if (displayModeSelect) {
-			chrome?.storage.local.get({ displayMode: 'sidePanel' }, (result) => {
+			browser.storage.local.get({ displayMode: defaultDisplayMode }).then((result) => {
 				displayModeSelect.value = result.displayMode;
 			});
 			displayModeSelect.addEventListener('change', () => {
 				const mode = displayModeSelect.value;
-				chrome?.storage.local.set({ displayMode: mode });
+				browser.storage.local.set({ displayMode: mode });
 				// Show notice instead of applying immediately
 				const modeLabel = mode === 'popup' ? 'Popup' : 'Side Panel';
 				if (displayModeNotice && displayModeNoticeText) {
-					displayModeNoticeText.textContent = `The extension will open in ${modeLabel} mode on the next launch.`;
+					displayModeNoticeText.textContent =
+						chrome?.i18n.getMessage('displayModeNotice', [modeLabel]) ||
+						`The extension will open in ${modeLabel} mode on the next launch.`;
 					displayModeNotice.classList.remove('hidden');
 				}
 			});
 		}
 
-		if (enableToggleSwitch) {
-			console.log('[DEBUG] Setting up enable toggle switch event listener');
-			enableToggleSwitch.addEventListener('change', () => {
-				console.log('[DEBUG] Enable toggle changed to:', enableToggleSwitch.checked);
-				chrome?.storage.local.set({ enableToggle: enableToggleSwitch.checked });
-			});
-		}
 		yesterdayRadio.addEventListener('change', () => {
-			chrome?.storage.local.set({ yesterdayContribution: yesterdayRadio.checked });
+			browser.storage.local.set({ yesterdayContribution: yesterdayRadio.checked });
 		});
-		startingDateInput.addEventListener('input', () => {
-			chrome?.storage.local.set({ startingDate: startingDateInput.value });
+		weeklyRadio.addEventListener('change', () => {
+			browser.storage.local.set({ weeklyContribution: weeklyRadio.checked });
 		});
-		endingDateInput.addEventListener('input', () => {
-			chrome?.storage.local.set({ endingDate: endingDateInput.value });
+		startingDateInput.addEventListener('blur', () => {
+			window.scrumDateRangeUtils.normalizeSyncAndPersistDateRange(startingDateInput, endingDateInput);
+		});
+		endingDateInput.addEventListener('blur', () => {
+			window.scrumDateRangeUtils.normalizeSyncAndPersistDateRange(startingDateInput, endingDateInput);
 		});
 
-		// Save username to storage on input
-		platformUsername.addEventListener('input', () => {
-			chrome?.storage.local.get(['platform'], (result) => {
-				const platform = result.platform || 'github';
-				const platformUsernameKey = `${platform}Username`;
-				chrome?.storage.local.set({ [platformUsernameKey]: platformUsername.value });
+		// Save username to storage on input and update button state
+		if (githubUsernameInput) {
+			githubUsernameInput.addEventListener('input', () => {
+				browser.storage.local.set({ githubUsername: githubUsernameInput.value });
+				if (lastPlatform === 'github' && platformUsername) {
+					platformUsername.value = githubUsernameInput.value;
+				}
+				window.updateGenerateButtonState && window.updateGenerateButtonState();
 			});
+		}
+		if (gitlabUsernameInput) {
+			gitlabUsernameInput.addEventListener('input', () => {
+				browser.storage.local.set({ gitlabUsername: gitlabUsernameInput.value });
+				if (lastPlatform === 'gitlab' && platformUsername) {
+					platformUsername.value = gitlabUsernameInput.value;
+				}
+				window.updateGenerateButtonState && window.updateGenerateButtonState();
+			});
+		}
+		if (codebergUsernameInput) {
+			codebergUsernameInput.addEventListener('input', () => {
+				browser.storage.local.set({ codebergUsername: codebergUsernameInput.value });
+				if (lastPlatform === 'codeberg' && platformUsername) {
+					platformUsername.value = codebergUsernameInput.value;
+				}
+				window.updateGenerateButtonState && window.updateGenerateButtonState();
+			});
+		}
+		if (gitlabGroupInput) {
+			gitlabGroupInput.addEventListener('blur', () => {
+				const group = gitlabGroupInput.value.trim().toLowerCase();
+				browser.storage.local.set({ gitlabGroupName: group });
+				if (group) {
+					const helper = window.PlatformRegistry?.get('gitlab');
+					if (helper && helper.validateOrgOnBlur) {
+						helper.validateOrgOnBlur(group);
+					}
+				} else {
+					window.clearScrumHelperToast?.();
+					gitlabGroupInput.classList.remove('input-error', 'shake-animation');
+				}
+			});
+			gitlabGroupInput.addEventListener('input', () => {
+				gitlabGroupInput.classList.remove('input-error', 'shake-animation');
+			});
+		}
+		if (platformUsername) {
+			platformUsername.addEventListener('input', () => {
+				browser.storage.local.get(['platform']).then((result) => {
+					const platform = result.platform || 'github';
+					const platformUsernameKey = `${platform}Username`;
+					browser.storage.local.set({ [platformUsernameKey]: platformUsername.value });
+				});
+				window.updateGenerateButtonState && window.updateGenerateButtonState();
+			});
+		}
+		// Bootstrap report on popup open (restore cache / auto-generate / expired-cache toast)
+		bootstrapScrumReportOnPopupLoad(generateBtn).catch((err) => {
+			console.error('[POPUP] bootstrapScrumReportOnPopupLoad failed', err);
 		});
 	}
 
 	function showReportView() {
 		isSettingsVisible = false;
+		isMailSettingsVisible = false;
 		reportSection.classList.remove('hidden');
 		settingsSection.classList.add('hidden');
+		if (mailSettingsSection) mailSettingsSection.classList.add('hidden');
 		settingsToggle.classList.remove('active');
+		if (mailSettingsToggle) mailSettingsToggle.classList.remove('active');
 	}
 
 	function showSettingsView() {
 		isSettingsVisible = true;
+		isMailSettingsVisible = false;
 		reportSection.classList.add('hidden');
 		settingsSection.classList.remove('hidden');
+		if (mailSettingsSection) mailSettingsSection.classList.add('hidden');
 		settingsToggle.classList.add('active');
+		if (mailSettingsToggle) mailSettingsToggle.classList.remove('active');
+	}
+	window.showSettingsView = showSettingsView;
+
+	function showMailSettingsView() {
+		isSettingsVisible = false;
+		isMailSettingsVisible = true;
+		reportSection.classList.add('hidden');
+		settingsSection.classList.add('hidden');
+		if (mailSettingsSection) mailSettingsSection.classList.remove('hidden');
+		settingsToggle.classList.remove('active');
+		if (mailSettingsToggle) mailSettingsToggle.classList.add('active');
 	}
 
 	if (settingsToggle) {
-		settingsToggle.addEventListener('click', () => {
-			if (isSettingsVisible) {
+		settingsToggle.addEventListener('click', showSettingsView);
+	}
+
+	if (mailSettingsToggle) {
+		mailSettingsToggle.addEventListener('click', () => {
+			if (isMailSettingsVisible) {
 				showReportView();
 			} else {
-				showSettingsView();
+				showMailSettingsView();
 			}
 		});
+	}
+
+	if (mailSettingsBackBtn) {
+		mailSettingsBackBtn.addEventListener('click', showReportView);
 	}
 
 	if (homeButton) {
@@ -755,256 +1899,288 @@ document.addEventListener('DOMContentLoaded', () => {
 
 	showReportView();
 
-	// Debug function to test storage
-	window.testStorage = () => {
-		chrome?.storage.local.get(['enableToggle'], (result) => {
-			console.log('[TEST] Current enableToggle value:', result.enableToggle);
-		});
-	};
+	// Reusable repository filter setup for GitHub and GitLab
+	function initRepoFilterSection({
+		platform,
+		tokenInput,
+		tokenWarning,
+		useFilter,
+		container,
+		searchInput,
+		dropdown,
+		tagsContainer,
+		placeholder,
+		countLabel,
+		statusLabel,
+		clearAllBtn,
+		storageFilterKey,
+		storageReposKey,
+		storageCacheKey = platform === 'gitlab' ? 'gitlabRepoCache' : 'repoCache',
+		contextKey,
+		warningMsgKey,
+	}) {
+		if (!searchInput || !useFilter || !container) return;
 
-	//report filter
-	const repoSearch = document.getElementById('repoSearch');
-	const repoDropdown = document.getElementById('repoDropdown');
-	const selectedReposDiv = document.getElementById('selectedRepos');
-	const repoTags = document.getElementById('repoTags');
-	const repoPlaceholder = document.getElementById('repoPlaceholder');
-	const repoCount = document.getElementById('repoCount');
-	const repoStatus = document.getElementById('repoStatus');
-	const useRepoFilter = document.getElementById('useRepoFilter');
-	const repoFilterContainer = document.getElementById('repoFilterContainer');
-
-	if (repoSearch && useRepoFilter && repoFilterContainer) {
-		repoSearch.addEventListener('click', () => {
-			if (!useRepoFilter.checked) {
-				useRepoFilter.checked = true;
-				repoFilterContainer.classList.remove('hidden');
-				chrome?.storage.local.set({ useRepoFilter: true });
-			}
-		});
-	}
-
-	if (!repoSearch || !useRepoFilter) {
-		console.log('Repository, filter elements not found in DOM');
-	} else {
 		let availableRepos = [];
 		let selectedRepos = [];
 		let highlightedIndex = -1;
 
-		async function triggerRepoFetchIfEnabled() {
-			// --- PLATFORM CHECK: Only run for GitHub ---
-			let platform = 'github';
-			try {
-				const items = await new Promise((resolve) => {
-					chrome?.storage.local.get(['platform'], resolve);
-				});
-				platform = items.platform || 'github';
-			} catch (e) {}
-			if (platform !== 'github') {
-				// Do not run repo fetch for non-GitHub platforms
-				if (repoStatus) repoStatus.textContent = 'Repository filtering is only available for GitHub.';
-				return;
-			}
-			if (!useRepoFilter.checked) {
-				return;
-			}
+		const context = {
+			useRepoFilter: useFilter,
+			repoStatus: statusLabel,
+			repoSearch: searchInput,
+			filterAndDisplayRepos: (query) => filterAndDisplayRepos(query),
+			hideDropdown: () => hideDropdown(),
+			setAvailableRepos: (repos) => {
+				availableRepos = repos;
+			},
+			getAvailableRepos: () => availableRepos,
+		};
+		window[contextKey] = context;
 
-			if (repoStatus) {
-				repoStatus.textContent = chrome?.i18n.getMessage('repoRefetching');
-			}
-
-			try {
-				const cacheData = await new Promise((resolve) => {
-					chrome?.storage.local.get(['repoCache'], resolve);
-				});
-				const items = await new Promise((resolve) => {
-					chrome?.storage.local.get(['platform', 'githubUsername', 'githubToken', 'orgName'], resolve);
-				});
-
-				const platform = items.platform || 'github';
-				const platformUsernameKey = `${platform}Username`;
-				const username = items[platformUsernameKey];
-
-				if (!username) {
-					if (repoStatus) {
-						repoStatus.textContent = 'Username required';
-					}
-					return;
-				}
-
-				if (window.fetchUserRepositories) {
-					const repos = await window.fetchUserRepositories(username, items.githubToken, items.orgName || '');
-
-					availableRepos = repos;
-
-					if (repoStatus) {
-						repoStatus.textContent = chrome?.i18n.getMessage('repoLoaded', [repos.length]);
-					}
-
-					const repoCacheKey = `repos-${username}-${items.orgName || ''}`;
-					chrome?.storage.local.set({
-						repoCache: {
-							data: repos,
-							cacheKey: repoCacheKey,
-							timestamp: Date.now(),
-						},
-					});
-
-					if (document.activeElement === repoSearch) {
-						filterAndDisplayRepos(repoSearch.value.toLowerCase());
-					} else if (repoSearch.value) {
-						filterAndDisplayRepos(repoSearch.value.toLowerCase());
-					} else {
-						filterAndDisplayRepos('');
-					}
-				}
-			} catch (err) {
-				if (repoStatus) {
-					repoStatus.textContent = `${chrome?.i18n.getMessage('errorLabel')}: ${err.message || chrome?.i18n.getMessage('repoRefetchFailed')}`;
-				}
-			}
-		}
-
-		window.triggerRepoFetchIfEnabled = triggerRepoFetchIfEnabled;
-
-		chrome?.storage.local.get(['selectedRepos', 'useRepoFilter'], (items) => {
-			if (items.selectedRepos) {
-				selectedRepos = items.selectedRepos;
-				updateRepoDisplay();
-			}
-			if (items.useRepoFilter) {
-				useRepoFilter.checked = items.useRepoFilter;
-				repoFilterContainer.classList.toggle('hidden', !items.useRepoFilter);
+		searchInput.addEventListener('click', () => {
+			if (!useFilter.checked) {
+				useFilter.checked = true;
+				useFilter.dispatchEvent(new Event('change'));
 			}
 		});
 
-		useRepoFilter.addEventListener(
+		browser.storage.local.get([storageReposKey, storageFilterKey]).then((items) => {
+			if (items[storageReposKey]) {
+				selectedRepos = items[storageReposKey];
+				updateRepoDisplay();
+			}
+			if (items[storageFilterKey]) {
+				useFilter.checked = items[storageFilterKey];
+				container.classList.toggle('hidden', !items[storageFilterKey]);
+			}
+		});
+
+		useFilter.addEventListener(
 			'change',
 			debounce(async () => {
-				// --- PLATFORM CHECK: Only run for GitHub ---
-				let platform = 'github';
-				try {
-					const items = await new Promise((resolve) => {
-						chrome?.storage.local.get(['platform'], resolve);
-					});
-					platform = items.platform || 'github';
-				} catch (e) {}
-				if (platform !== 'github') {
-					repoFilterContainer.classList.add('hidden');
-					useRepoFilter.checked = false;
-					if (repoStatus) repoStatus.textContent = 'Repository filtering is only available for GitHub.';
-					return;
+				const enabled = useFilter.checked;
+				let rawToken = tokenInput ? tokenInput.value.trim() : '';
+				if (!rawToken) {
+					try {
+						const stored = await browser.storage.local.get([platform === 'gitlab' ? 'gitlabToken' : 'githubToken']);
+						rawToken = (platform === 'gitlab' ? stored.gitlabToken : stored.githubToken) || '';
+					} catch (e) {}
 				}
-				const enabled = useRepoFilter.checked;
-				const hasToken = githubTokenInput.value.trim() !== '';
-				repoFilterContainer.classList.toggle('hidden', !enabled);
+				const hasToken = rawToken.trim() !== '';
+				container.classList.toggle('hidden', !enabled);
 
 				if (enabled && !hasToken) {
-					useRepoFilter.checked = false;
-					repoFilterContainer.classList.add('hidden'); // Explicitly hide the container
+					useFilter.checked = false;
+					container.classList.add('hidden');
 					hideDropdown();
-					const tokenWarning = document.getElementById('tokenWarningForFilter');
 					if (tokenWarning) {
+						const warningMsg =
+							chrome?.i18n.getMessage(warningMsgKey) ||
+							(platform === 'gitlab'
+								? 'A GitLab token is required for repository filtering. Please add one in settings.'
+								: 'A GitHub token is required for repository filtering. Please add one in the settings.');
+						tokenWarning.textContent = '';
+						const span = document.createElement('span');
+						span.textContent = warningMsg;
+						tokenWarning.appendChild(span);
 						tokenWarning.classList.remove('hidden');
-						tokenWarning.classList.add('shake-animation');
-						setTimeout(() => tokenWarning.classList.remove('shake-animation'), 620);
+						window.shakeElement
+							? window.shakeElement(tokenWarning, 620)
+							: tokenWarning.classList.add('shake-animation');
 						setTimeout(() => {
 							tokenWarning.classList.add('hidden');
 						}, 3000);
 					}
 					return;
 				}
-				repoFilterContainer.classList.toggle('hidden', !enabled);
 
-				chrome?.storage.local.set({
-					useRepoFilter: enabled,
-					githubCache: null, //forces refresh
+				const helper = window.PlatformRegistry?.get(platform);
+
+				// Validate token validity if enabled
+				if (enabled && hasToken && helper?.validateToken) {
+					if (statusLabel) {
+						statusLabel.textContent =
+							chrome?.i18n.getMessage('loadingReposAutomatically') || 'Loading repos automatically...';
+					}
+					const validation = await helper.validateToken(rawToken);
+					if (!validation.valid && (validation.status === 401 || validation.reason === 'invalid')) {
+						useFilter.checked = false;
+						container.classList.add('hidden');
+						hideDropdown();
+						await browser.storage.local.set({ [storageFilterKey]: false });
+
+						const invalidMsg =
+							platform === 'gitlab'
+								? browser.i18n.getMessage('repoTokenPrivate')
+								: chrome?.i18n.getMessage('invalidTokenError') ||
+									'Invalid or expired GitHub token. Please check your token in the Scrum Helper settings and try again.';
+
+						if (tokenWarning) {
+							tokenWarning.textContent = '';
+							const span = document.createElement('span');
+							span.textContent = invalidMsg;
+							tokenWarning.appendChild(span);
+							tokenWarning.classList.remove('hidden');
+							window.shakeElement
+								? window.shakeElement(tokenWarning, 620)
+								: tokenWarning.classList.add('shake-animation');
+							setTimeout(() => {
+								tokenWarning.classList.add('hidden');
+							}, 5000);
+						}
+						window.triggerInputError?.(tokenInput?.id || `${platform}Token`, { focus: true, scroll: true });
+						window.scrumHelperToast?.(invalidMsg, { variant: 'error' });
+						if (statusLabel) {
+							statusLabel.textContent = invalidMsg;
+						}
+						return;
+					}
+				}
+
+				if (tokenWarning) {
+					tokenWarning.classList.add('hidden');
+				}
+				container.classList.toggle('hidden', !enabled);
+
+				await browser.storage.local.set({
+					[storageFilterKey]: enabled,
+					[storageCacheKey]: null,
 				});
-				checkTokenForFilter();
+
+				if (helper?.checkTokenForFilter) {
+					helper.checkTokenForFilter();
+				}
+
 				if (enabled) {
-					repoStatus.textContent = 'Loading repos automatically..';
+					if (statusLabel) {
+						statusLabel.textContent =
+							chrome?.i18n.getMessage('loadingReposAutomatically') || 'Loading repos automatically...';
+					}
 
 					try {
-						const cacheData = await new Promise((resolve) => {
-							chrome?.storage.local.get(['repoCache'], resolve);
-						});
-						const items = await new Promise((resolve) => {
-							chrome?.storage.local.get(['platform', 'githubUsername', 'githubToken', 'orgName'], resolve);
-						});
+						const cacheData = await browser.storage.local.get(
+							platform === 'gitlab' ? [storageCacheKey, 'repoCache'] : [storageCacheKey],
+						);
+						const cached = cacheData[storageCacheKey] || (platform === 'gitlab' ? cacheData.repoCache : null);
+						const items = await browser.storage.local.get([
+							'platform',
+							'githubUsername',
+							'gitlabUsername',
+							'githubToken',
+							'gitlabToken',
+							'orgName',
+							'gitlabGroupName',
+						]);
 
-						const platform = items.platform || 'github';
-						const platformUsernameKey = `${platform}Username`;
-						const username = items[platformUsernameKey];
+						const usernameKey = `${platform}Username`;
+						const username = items[usernameKey];
 
 						if (!username) {
-							repoStatus.textContent = 'Github Username required';
-
-							return;
-						}
-
-						const repoCacheKey = `repos-${username}-${items.orgName || ''}`;
-
-						const now = Date.now();
-						const cacheAge = cacheData.repoCache?.timestamp
-							? now - cacheData.repoCache.timestamp
-							: Number.POSITIVE_INFINITY;
-						const cacheTTL = 10 * 60 * 1000; // 10 minutes
-
-						if (cacheData.repoCache && cacheData.repoCache.cacheKey === repoCacheKey && cacheAge < cacheTTL) {
-							console.log('Using cached repositories');
-							availableRepos = cacheData.repoCache.data;
-							repoStatus.textContent = chrome?.i18n.getMessage('repoLoaded', [availableRepos.length]);
-
-							if (document.activeElement === repoSearch) {
-								filterAndDisplayRepos(repoSearch.value.toLowerCase());
+							if (statusLabel) {
+								statusLabel.textContent = chrome?.i18n.getMessage('usernameMissingError') || 'Username required';
 							}
 							return;
 						}
 
-						if (window.fetchUserRepositories) {
-							const repos = await window.fetchUserRepositories(
-								username,
+						const org = platform === 'gitlab' ? items.gitlabGroupName || '' : items.orgName || '';
+						const repoCacheKey = makeRepoCacheKey(username, org, platform, items);
 
-								items.githubToken,
-								items.orgName || '',
-							);
+						const now = Date.now();
+						const cacheAge = cached?.timestamp ? now - cached.timestamp : Number.POSITIVE_INFINITY;
+						const cacheTTL = 10 * 60 * 1000;
+
+						if (cached && cached.cacheKey === repoCacheKey && cacheAge < cacheTTL) {
+							availableRepos = cached.data;
+							if (statusLabel) {
+								statusLabel.textContent = browser.i18n.getMessage('repoLoaded', [availableRepos.length]);
+							}
+							if (document.activeElement === searchInput) {
+								filterAndDisplayRepos(searchInput.value.toLowerCase());
+							}
+							return;
+						}
+
+						if (helper && helper.fetchUserRepositories) {
+							const token = platform === 'gitlab' ? items.gitlabToken : items.githubToken;
+							const repos = await helper.fetchUserRepositories(username, token, org);
 							availableRepos = repos;
-							repoStatus.textContent = chrome?.i18n.getMessage('repoLoaded', [repos.length]);
-
-							chrome?.storage.local.set({
-								repoCache: {
+							if (statusLabel) {
+								statusLabel.textContent = browser.i18n.getMessage('repoLoaded', [repos.length]);
+							}
+							browser.storage.local.set({
+								[storageCacheKey]: {
 									data: repos,
 									cacheKey: repoCacheKey,
 									timestamp: now,
 								},
 							});
-
-							if (document.activeElement === repoSearch) {
-								filterAndDisplayRepos(repoSearch.value.toLowerCase());
+							if (document.activeElement === searchInput) {
+								filterAndDisplayRepos(searchInput.value.toLowerCase());
 							}
 						}
 					} catch (err) {
-						console.error('Auto load repos failed', err);
+						console.error(`Auto load ${platform} repos failed`, err);
+						const is401 =
+							err.status === 401 ||
+							err.isInvalidToken ||
+							err.message?.includes('401') ||
+							err.message?.toLowerCase().includes('bad credentials') ||
+							err.message?.toLowerCase().includes('invalid or expired');
 
-						if (err.message?.includes('401')) {
-							repoStatus.textContent = chrome?.i18n.getMessage('repoTokenPrivate');
-						} else if (err.message?.includes('username')) {
-							repoStatus.textContent = chrome?.i18n.getMessage('githubUsernamePlaceholder');
-						} else {
-							repoStatus.textContent = `${chrome?.i18n.getMessage('errorLabel')}: ${err.message || chrome?.i18n.getMessage('repoLoadFailed')}`;
+						if (is401) {
+							const invalidMsg =
+								platform === 'gitlab'
+									? browser.i18n.getMessage('repoTokenPrivate')
+									: chrome?.i18n.getMessage('invalidTokenError') ||
+										'Invalid or expired GitHub token. Please check your token in the Scrum Helper settings and try again.';
+
+							useFilter.checked = false;
+							container.classList.add('hidden');
+							hideDropdown();
+							await browser.storage.local.set({ [storageFilterKey]: false });
+
+							if (tokenWarning) {
+								tokenWarning.textContent = '';
+								const span = document.createElement('span');
+								span.textContent = invalidMsg;
+								tokenWarning.appendChild(span);
+								tokenWarning.classList.remove('hidden');
+								window.shakeElement
+									? window.shakeElement(tokenWarning, 620)
+									: tokenWarning.classList.add('shake-animation');
+								setTimeout(() => {
+									tokenWarning.classList.add('hidden');
+								}, 5000);
+							}
+							window.triggerInputError?.(tokenInput?.id || `${platform}Token`, { focus: true, scroll: true });
+							window.scrumHelperToast?.(invalidMsg, { variant: 'error' });
+							if (statusLabel) {
+								statusLabel.textContent = invalidMsg;
+							}
+							return;
+						}
+
+						if (statusLabel) {
+							if (err.message?.includes('username')) {
+								statusLabel.textContent =
+									browser.i18n.getMessage(`${platform}UsernamePlaceholder`) || 'Username required';
+							} else {
+								statusLabel.textContent = `${browser.i18n.getMessage('errorLabel')}: ${err.message || browser.i18n.getMessage('repoLoadFailed')}`;
+							}
 						}
 					}
 				} else {
 					selectedRepos = [];
 					updateRepoDisplay();
-					chrome?.storage.local.set({ selectedRepos: [] });
-					repoStatus.textContent = '';
+					browser.storage.local.set({ [storageReposKey]: [] });
+					if (statusLabel) statusLabel.textContent = '';
 				}
 			}, 300),
 		);
 
-		repoSearch.addEventListener('keydown', (e) => {
-			const items = repoDropdown.querySelectorAll('.repository-dropdown-item');
-
+		searchInput.addEventListener('keydown', (e) => {
+			const items = dropdown.querySelectorAll('.repository-dropdown-item');
 			switch (e.key) {
 				case 'ArrowDown':
 					e.preventDefault();
@@ -1028,288 +2204,250 @@ document.addEventListener('DOMContentLoaded', () => {
 			}
 		});
 
-		repoSearch.addEventListener('input', (e) => {
-			const query = e.target.value.toLowerCase();
-			filterAndDisplayRepos(query);
+		searchInput.addEventListener('input', (e) => {
+			filterAndDisplayRepos(e.target.value.toLowerCase());
 		});
+
 		let programmaticFocus = false;
-		repoSearch.addEventListener('focus', () => {
+		searchInput.addEventListener('focus', () => {
 			if (programmaticFocus) {
 				programmaticFocus = false;
 				return;
 			}
-			const searchTerm = repoSearch.value.toLowerCase();
-			filterAndDisplayRepos(searchTerm);
+			filterAndDisplayRepos(searchInput.value.toLowerCase());
 		});
 
 		document.addEventListener('click', (e) => {
-			if (!e.target.closest('#repoSearch') && !e.target.closest('#repoDropdown')) {
+			if (!e.target.closest(`#${searchInput.id}`) && !e.target.closest(`#${dropdown.id}`)) {
 				hideDropdown();
 			}
 		});
 
-		function debugRepoFetch() {
-			chrome?.storage.local.get(['platform', 'githubUsername', 'githubToken', 'orgName'], (items) => {
-				const platform = items.platform || 'github';
-				const platformUsernameKey = `${platform}Username`;
-				const username = items[platformUsernameKey];
-				console.log('Current settings:', {
-					username: username,
-					hasToken: !!items.githubToken,
-					org: items.orgName || '',
-				});
-			});
-		}
-		debugRepoFetch();
-		async function loadRepos() {
-			// --- PLATFORM CHECK: Only run for GitHub ---
-			let platform = 'github';
-			try {
-				const items = await new Promise((resolve) => {
-					chrome?.storage.local.get(['platform'], resolve);
-				});
-				platform = items.platform || 'github';
-			} catch (e) {}
-			if (platform !== 'github') {
-				if (repoStatus) repoStatus.textContent = 'Repository loading is only available for GitHub.';
-				return;
-			}
-			console.log('window.fetchUserRepositories exists:', !!window.fetchUserRepositories);
-			console.log(
-				'Available functions:',
-				Object.keys(window).filter((key) => key.includes('fetch')),
-			);
-
-			if (!window.fetchUserRepositories) {
-				repoStatus.textContent = 'Repository fetching not available';
-				return;
-			}
-
-			chrome?.storage.local.get(['platform', 'githubUsername', 'githubToken'], (items) => {
-				const platform = items.platform || 'github';
-				const platformUsernameKey = `${platform}Username`;
-				const username = items[platformUsernameKey];
-				console.log('Storage data for repo fetch:', {
-					hasUsername: !!username,
-					hasToken: !!items.githubToken,
-					username: username,
-				});
-
-				if (!username) {
-					repoStatus.textContent = 'Username required';
-
-					return;
+		function groupReposByOwner(repos) {
+			const groups = new Map();
+			repos.forEach((repo) => {
+				const owner = repo.fullName && repo.fullName.includes('/') ? repo.fullName.split('/')[0] : 'Unknown';
+				if (!groups.has(owner)) {
+					groups.set(owner, []);
 				}
-
-				performRepoFetch();
+				groups.get(owner).push(repo);
 			});
+			return [...groups.keys()]
+				.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
+				.map((owner) => ({
+					owner,
+					repos: groups.get(owner).sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })),
+				}));
 		}
 
-		async function performRepoFetch() {
-			// --- PLATFORM CHECK: Only run for GitHub ---
-			let platform = 'github';
-			try {
-				const items = await new Promise((resolve) => {
-					chrome?.storage.local.get(['platform'], resolve);
-				});
-				platform = items.platform || 'github';
-			} catch (e) {}
-			if (platform !== 'github') {
-				if (repoStatus) repoStatus.textContent = 'Repository fetching is only available for GitHub.';
-				return;
+		function createRepoDropdownItem(repo) {
+			const item = document.createElement('div');
+			item.className = 'repository-dropdown-item';
+			item.dataset.repoName = repo.fullName;
+
+			const header = document.createElement('div');
+			header.className = 'repo-header';
+
+			const main = document.createElement('div');
+			main.className = 'repo-main';
+
+			const nameSpan = document.createElement('span');
+			nameSpan.className = 'repo-name-text';
+			nameSpan.textContent = repo.name;
+			main.appendChild(nameSpan);
+
+			if (repo.language) {
+				const langSpan = document.createElement('span');
+				langSpan.className = 'repo-language';
+				langSpan.textContent = repo.language;
+				main.appendChild(langSpan);
 			}
-			console.log('[POPUP-DEBUG] performRepoFetch called.');
-			repoStatus.textContent = chrome?.i18n.getMessage('repoLoading');
-			repoSearch.classList.add('repository-search-loading');
 
-			try {
-				const cacheData = await new Promise((resolve) => {
-					chrome?.storage.local.get(['repoCache'], resolve);
-				});
-				const storageItems = await new Promise((resolve) => {
-					chrome?.storage.local.get(['platform', 'githubUsername', 'githubToken', 'orgName'], resolve);
-				});
-				const platform = storageItems.platform || 'github';
-				const platformUsernameKey = `${platform}Username`;
-				const username = storageItems[platformUsernameKey];
-				const repoCacheKey = `repos-${username}-${storageItems.orgName || ''}`;
-				const now = Date.now();
-				const cacheAge = cacheData.repoCache?.timestamp
-					? now - cacheData.repoCache.timestamp
-					: Number.POSITIVE_INFINITY;
-				const cacheTTL = 10 * 60 * 1000; // 10 minutes
-
-				console.log('[POPUP-DEBUG] Repo cache check:', {
-					key: repoCacheKey,
-					cacheKeyInCache: cacheData.repoCache?.cacheKey,
-					isMatch: cacheData.repoCache?.cacheKey === repoCacheKey,
-					age: cacheAge,
-					isFresh: cacheAge < cacheTTL,
-				});
-
-				if (cacheData.repoCache && cacheData.repoCache.cacheKey === repoCacheKey && cacheAge < cacheTTL) {
-					console.log('[POPUP-DEBUG] Using cached repositories in manual fetch');
-					availableRepos = cacheData.repoCache.data;
-					repoStatus.textContent = chrome?.i18n.getMessage('repoLoaded', [availableRepos.length]);
-
-					if (document.activeElement === repoSearch) {
-						filterAndDisplayRepos(repoSearch.value.toLowerCase());
-					}
-					return;
-				}
-				console.log('[POPUP-DEBUG] No valid cache. Fetching from network.');
-				availableRepos = await window.fetchUserRepositories(
-					username,
-
-					storageItems.githubToken,
-					storageItems.orgName || '',
-				);
-				repoStatus.textContent = chrome?.i18n.getMessage('repoLoaded', [availableRepos.length]);
-				console.log(`[POPUP-DEBUG] Fetched and loaded ${availableRepos.length} repos.`);
-
-				chrome?.storage.local.set({
-					repoCache: {
-						data: availableRepos,
-						cacheKey: repoCacheKey,
-						timestamp: now,
-					},
-				});
-
-				if (document.activeElement === repoSearch) {
-					filterAndDisplayRepos(repoSearch.value.toLowerCase());
-				}
-			} catch (err) {
-				console.error(`Failed to load repos:`, err);
-
-				if (err.message && err.message.includes('401')) {
-					repoStatus.textContent = chrome?.i18n.getMessage('repoTokenPrivate');
-				} else if (err.message && err.message.includes('username')) {
-					repoStatus.textContent = chrome?.i18n.getMessage('githubUsernamePlaceholder');
-				} else {
-					repoStatus.textContent = `${chrome?.i18n.getMessage('errorLabel')}: ${err.message || chrome?.i18n.getMessage('repoLoadFailed')}`;
-				}
-			} finally {
-				repoSearch.classList.remove('repository-search-loading');
+			if (repo.stars) {
+				const starsSpan = document.createElement('span');
+				starsSpan.className = 'repo-stars';
+				const starIcon = document.createElement('i');
+				starIcon.className = 'fa fa-star';
+				starsSpan.appendChild(starIcon);
+				starsSpan.appendChild(document.createTextNode(` ${repo.stars}`));
+				main.appendChild(starsSpan);
 			}
+
+			header.appendChild(main);
+			item.appendChild(header);
+
+			if (repo.description) {
+				const infoRow = document.createElement('div');
+				infoRow.className = 'repo-info';
+				const descSpan = document.createElement('span');
+				descSpan.className = 'repo-desc';
+				descSpan.textContent = repo.description;
+				infoRow.appendChild(descSpan);
+				item.appendChild(infoRow);
+			}
+
+			item.addEventListener('click', (e) => {
+				e.stopPropagation();
+				fnSelectedRepos(repo.fullName);
+			});
+
+			return item;
 		}
 
 		function filterAndDisplayRepos(query) {
 			if (availableRepos.length === 0) {
-				repoDropdown.innerHTML = `<div class="p-3 text-center text-gray-500 text-sm">${chrome?.i18n.getMessage('repoLoading')}</div>`;
+				const loadingMsg = document.createElement('div');
+				loadingMsg.className = 'p-3 text-center text-gray-500 text-sm';
+				loadingMsg.textContent = browser.i18n.getMessage('repoLoading');
+				dropdown.replaceChildren(loadingMsg);
 				showDropdown();
 				return;
 			}
 
-			const filtered = availableRepos.filter(
-				(repo) => {
-					if (selectedRepos.includes(repo.fullName)) {
-						return false;
-					}
-					if (!query) {
-						return true;
-					}
-					return repo.name.toLowerCase().includes(query) || repo.description?.toLowerCase().includes(query);
-				}
-			);
+			const filtered = availableRepos.filter((repo) => {
+				if (selectedRepos.includes(repo.fullName)) return false;
+				if (!query) return true;
+				const lowerQuery = query.toLowerCase();
+				return (
+					repo.name.toLowerCase().includes(lowerQuery) ||
+					repo.description?.toLowerCase().includes(lowerQuery) ||
+					repo.fullName.toLowerCase().includes(lowerQuery)
+				);
+			});
+
+			dropdown.replaceChildren();
 
 			if (filtered.length === 0) {
-				repoDropdown.innerHTML = `<div class="p-3 text-center text-gray-500 text-sm" style="padding-left: 10px; ">${chrome?.i18n.getMessage('repoNotFound')}</div>`;
+				const notFound = document.createElement('div');
+				notFound.className = 'p-3 text-center text-gray-500 text-sm';
+				notFound.style.paddingLeft = '10px';
+				notFound.textContent = browser.i18n.getMessage('repoNotFound');
+				dropdown.appendChild(notFound);
 			} else {
-				repoDropdown.innerHTML = filtered
-					.slice(0, 10)
-					.map(
-						(repo) => `
-                    <div class="repository-dropdown-item" data-repo-name="${repo.fullName}">
-                        <div class="repo-name">
-                            <span>${repo.name}</span>
-                            ${repo.language ? `<span class="repo-language">${repo.language}</span>` : ''}
-                            ${repo.stars ? `<span class="repo-stars"><i class="fa fa-star"></i> ${repo.stars}</span>` : ''}
-                        </div>
-                        <div class="repo-info">
-                            ${repo.description ? `<span class="repo-desc">${repo.description.substring(0, 50)}${repo.description.length > 50 ? '...' : ''}</span>` : ''}
-                        </div>
-                    </div>
-                `,
-					)
-					.join('');
+				const fragment = document.createDocumentFragment();
+				const grouped = groupReposByOwner(filtered);
+				const REPO_DISPLAY_LIMIT = 25;
+				let renderedCount = 0;
 
-				repoDropdown.querySelectorAll('.repository-dropdown-item').forEach((item) => {
-					item.addEventListener('click', (e) => {
-						e.stopPropagation();
-						fnSelectedRepos(item.dataset.repoName);
-					});
-				});
+				for (const { owner, repos } of grouped) {
+					if (renderedCount >= REPO_DISPLAY_LIMIT) break;
+					const ownerHeader = document.createElement('div');
+					ownerHeader.className = 'repository-group-header';
+					ownerHeader.textContent = owner;
+					fragment.appendChild(ownerHeader);
+
+					for (const repo of repos) {
+						if (renderedCount >= REPO_DISPLAY_LIMIT) break;
+						fragment.appendChild(createRepoDropdownItem(repo));
+						renderedCount++;
+					}
+				}
+				dropdown.appendChild(fragment);
 			}
 			highlightedIndex = -1;
 			showDropdown();
 		}
 
 		function fnSelectedRepos(repoFullName) {
-			if (!selectedRepos.includes(repoFullName)) {
-				selectedRepos.push(repoFullName);
-				updateRepoDisplay();
-				saveRepoSelection();
-			}
-
-			repoSearch.value = '';
-			filterAndDisplayRepos('');
+			if (selectedRepos.includes(repoFullName)) return;
+			selectedRepos.push(repoFullName);
+			updateRepoDisplay();
+			saveRepoSelection();
+			filterAndDisplayRepos(searchInput.value.toLowerCase());
 			programmaticFocus = true;
-			repoSearch.focus();
+			searchInput.focus();
 		}
 
 		function removeRepo(repoFullName) {
 			selectedRepos = selectedRepos.filter((name) => name !== repoFullName);
 			updateRepoDisplay();
 			saveRepoSelection();
-
-			if (repoSearch.value) {
-				filterAndDisplayRepos(repoSearch.value.toLowerCase());
+			if (!dropdown.classList.contains('hidden')) {
+				filterAndDisplayRepos(searchInput.value.toLowerCase());
 			}
 		}
 
 		function updateRepoDisplay() {
+			if (!tagsContainer) return;
+			tagsContainer.replaceChildren();
+
 			if (selectedRepos.length === 0) {
-				repoTags.innerHTML = `<span class="text-xs text-gray-500 select-none" id="repoPlaceholder">${chrome?.i18n.getMessage('repoPlaceholder')}</span>`;
-				repoCount.textContent = chrome?.i18n.getMessage('repoCountNone');
+				const placeholderEl = document.createElement('span');
+				placeholderEl.className = 'text-xs text-gray-500 select-none';
+				placeholderEl.id = placeholder?.id || 'repoPlaceholder';
+				placeholderEl.textContent = browser.i18n.getMessage('repoPlaceholder');
+				tagsContainer.appendChild(placeholderEl);
+
+				if (countLabel) {
+					countLabel.textContent = browser.i18n.getMessage('repoCountNone');
+				}
+				if (clearAllBtn) {
+					clearAllBtn.classList.add('hidden');
+				}
 			} else {
-				repoTags.innerHTML = selectedRepos
-					.map((repoFullName) => {
-						const repoName = repoFullName.split('/')[1] || repoFullName;
-						return `
-                        <span class="inline-flex items-center px-2 py-1 bg-blue-100 text-blue-800 text-xs font-medium rounded-full" style="margin:5px;">
-                            ${repoName}
-                            <button type="button" class="ml-1 text-blue-600 hover:text-blue-800 remove-repo-btn cursor-pointer" data-repo-name="${repoFullName}">
-                                <i class="fa fa-times"></i>
-                            </button>
-                        </span>
-                    `;
-					})
-					.join(' ');
-				repoTags.querySelectorAll('.remove-repo-btn').forEach((btn) => {
-					btn.addEventListener('click', (e) => {
+				const fragment = document.createDocumentFragment();
+				selectedRepos.forEach((repoFullName) => {
+					const repoName = repoFullName.includes('/') ? repoFullName.split('/')[1] : repoFullName;
+					const tag = document.createElement('span');
+					tag.className = 'repository-tag';
+
+					const nameSpan = document.createElement('span');
+					nameSpan.className = 'repo-name';
+					nameSpan.textContent = repoName;
+					nameSpan.title = repoFullName;
+
+					const removeBtn = document.createElement('button');
+					removeBtn.type = 'button';
+					removeBtn.className = 'remove-tag remove-repo-btn';
+
+					const removeIcon = document.createElement('i');
+					removeIcon.className = 'fa fa-times';
+					removeBtn.appendChild(removeIcon);
+
+					removeBtn.addEventListener('click', (e) => {
 						e.stopPropagation();
-						const repoFullName = btn.dataset.repoName;
 						removeRepo(repoFullName);
 					});
+
+					tag.appendChild(nameSpan);
+					tag.appendChild(removeBtn);
+					fragment.appendChild(tag);
 				});
-				repoCount.textContent = chrome?.i18n.getMessage('repoCount', [selectedRepos.length]);
+				tagsContainer.appendChild(fragment);
+
+				if (countLabel) {
+					countLabel.textContent = browser.i18n.getMessage('repoCount', [selectedRepos.length]);
+				}
+				if (clearAllBtn) {
+					clearAllBtn.classList.remove('hidden');
+				}
 			}
+		}
+
+		if (clearAllBtn) {
+			clearAllBtn.addEventListener('click', (e) => {
+				e.stopPropagation();
+				selectedRepos = [];
+				updateRepoDisplay();
+				saveRepoSelection();
+				filterAndDisplayRepos(searchInput.value.toLowerCase());
+			});
 		}
 
 		function saveRepoSelection() {
 			const cleanedRepos = selectedRepos.filter((repo) => repo !== null);
-			chrome?.storage.local.set({
-				selectedRepos: cleanedRepos,
-				githubCache: null,
+			browser.storage.local.set({
+				[storageReposKey]: cleanedRepos,
+				...(platform === 'github' ? { githubCache: null } : { gitlabCache: null }),
 			});
 		}
 
 		function showDropdown() {
-			repoDropdown.classList.remove('hidden');
+			dropdown.classList.remove('hidden');
 		}
 
 		function hideDropdown() {
-			repoDropdown.classList.add('hidden');
+			dropdown.classList.add('hidden');
 			highlightedIndex = -1;
 		}
 
@@ -1317,28 +2455,72 @@ document.addEventListener('DOMContentLoaded', () => {
 			items.forEach((item, index) => {
 				item.classList.toggle('highlighted', index === highlightedIndex);
 			});
-
 			if (highlightedIndex >= 0 && items[highlightedIndex]) {
 				items[highlightedIndex].scrollIntoView({ block: 'nearest' });
 			}
 		}
 
-		window.removeRepo = removeRepo;
+		if (platform === 'github') {
+			window.removeRepo = removeRepo;
+		}
 
-		chrome?.storage.local.get(['platform', 'githubUsername'], (items) => {
-			const platform = items.platform || 'github';
-			const platformUsernameKey = `${platform}Username`;
-			const username = items[platformUsernameKey];
-			if (username && useRepoFilter.checked && availableRepos.length === 0) {
-				setTimeout(() => loadRepos(), 1000);
+		browser.storage.local.get([`${platform}Username`]).then((items) => {
+			const username = items[`${platform}Username`];
+			if (username && useFilter.checked && availableRepos.length === 0) {
+				setTimeout(() => {
+					const helper = window.PlatformRegistry?.get(platform);
+					if (helper?.loadRepos) helper.loadRepos();
+				}, 1000);
 			}
 		});
 	}
+
+	// Initialize GitHub Repo Filter
+	initRepoFilterSection({
+		platform: 'github',
+		tokenInput: githubTokenInput,
+		tokenWarning: document.getElementById('tokenWarningForFilter'),
+		useFilter: document.getElementById('useRepoFilter'),
+		container: document.getElementById('repoFilterContainer'),
+		searchInput: document.getElementById('repoSearch'),
+		dropdown: document.getElementById('repoDropdown'),
+		tagsContainer: document.getElementById('repoTags'),
+		placeholder: document.getElementById('repoPlaceholder'),
+		countLabel: document.getElementById('repoCount'),
+		statusLabel: document.getElementById('repoStatus'),
+		clearAllBtn: document.getElementById('clearAllReposBtn'),
+		storageFilterKey: 'useRepoFilter',
+		storageReposKey: 'selectedRepos',
+		storageCacheKey: 'repoCache',
+		contextKey: 'githubRepoFilterContext',
+		warningMsgKey: 'tokenRequiredWarning',
+	});
+
+	// Initialize GitLab Repo Filter
+	initRepoFilterSection({
+		platform: 'gitlab',
+		tokenInput: document.getElementById('gitlabToken'),
+		tokenWarning: document.getElementById('tokenWarningForGitlabFilter'),
+		useFilter: document.getElementById('useGitlabRepoFilter'),
+		container: document.getElementById('gitlabRepoFilterContainer'),
+		searchInput: document.getElementById('gitlabRepoSearch'),
+		dropdown: document.getElementById('gitlabRepoDropdown'),
+		tagsContainer: document.getElementById('gitlabRepoTags'),
+		placeholder: document.getElementById('gitlabRepoPlaceholder'),
+		countLabel: document.getElementById('gitlabRepoCount'),
+		statusLabel: document.getElementById('gitlabRepoStatus'),
+		clearAllBtn: document.getElementById('clearAllGitlabReposBtn'),
+		storageFilterKey: 'useGitlabRepoFilter',
+		storageReposKey: 'selectedGitlabRepos',
+		storageCacheKey: 'gitlabRepoCache',
+		contextKey: 'gitlabRepoFilterContext',
+		warningMsgKey: 'tokenRequiredGitlabWarning',
+	});
 });
 
 const cacheInput = document.getElementById('cacheInput');
 if (cacheInput) {
-	chrome?.storage.local.get(['cacheInput'], (result) => {
+	browser.storage.local.get(['cacheInput']).then((result) => {
 		if (result.cacheInput) {
 			cacheInput.value = result.cacheInput;
 		} else {
@@ -1360,80 +2542,197 @@ if (cacheInput) {
 			this.style.borderColor = '#10b981';
 		}
 
-		chrome?.storage.local.set({ cacheInput: ttlValue }, () => {
+		browser.storage.local.set({ cacheInput: ttlValue }).then(() => {
 			console.log('Cache TTL saved:', ttlValue, 'minutes');
 		});
 	});
 }
 
-chrome?.storage.local.get(['platform'], (result) => {
-	const platform = result.platform || 'github';
-	platformSelect.value = platform;
-	updatePlatformUI(platform);
-});
+function triggerNextPlansReload() {
+	const includeNextPlansCheckbox = document.getElementById('includeNextPlans');
+	if (includeNextPlansCheckbox) {
+		const container = document.getElementById('assignedIssuesSelector');
+		if (container) {
+			container.textContent = '';
+			container.style.display = 'none';
+			container.classList.add('hidden');
+		}
+		if (includeNextPlansCheckbox.checked && window.loadAssignedIssues) {
+			window.loadAssignedIssues();
+		}
+	}
+}
 
-// Update UI for platform
-function updatePlatformUI(platform) {
-	const usernameLabel = document.getElementById('usernameLabel');
-	if (usernameLabel) {
-		if (platform === 'gitlab') {
-			usernameLabel.setAttribute('data-i18n', 'gitlabUsernameLabel');
-		} else {
-			usernameLabel.setAttribute('data-i18n', 'githubUsernameLabel');
-		}
-		const key = usernameLabel.getAttribute('data-i18n');
-		const message = chrome?.i18n.getMessage(key);
-		if (message) {
-			usernameLabel.textContent = message;
-		}
+// Update UI for platform (supports single platform string or array of platforms)
+function updatePlatformUI(platformArg) {
+	let platforms = [];
+	if (Array.isArray(platformArg)) {
+		platforms = platformArg;
+	} else if (typeof platformArg === 'string' && platformArg) {
+		platforms = [platformArg];
+	} else {
+		platforms = [];
+	}
+	const primaryPlatform = platforms[0] || '';
+
+	// Keep all platform settings sections always visible in fixed order: GitHub -> GitLab -> Codeberg
+	const githubSection = document.getElementById('githubPlatformSection');
+	if (githubSection) {
+		githubSection.classList.remove('hidden');
+		githubSection.classList.remove('platform-block-subsequent');
+		githubSection.classList.add('platform-block-first');
+	}
+	const gitlabSection = document.getElementById('gitlabPlatformSection');
+	if (gitlabSection) {
+		gitlabSection.classList.remove('hidden');
+		gitlabSection.classList.remove('platform-block-first');
+		gitlabSection.classList.add('platform-block-subsequent');
+	}
+	const codebergSection = document.getElementById('codebergPlatformSection');
+	if (codebergSection) {
+		codebergSection.classList.remove('hidden');
+		codebergSection.classList.remove('platform-block-first');
+		codebergSection.classList.add('platform-block-subsequent');
 	}
 
 	const orgSection = document.querySelector('.orgSection');
 	if (orgSection) {
-		if (platform === 'gitlab') {
-			orgSection.classList.add('hidden');
-		} else {
-			orgSection.classList.remove('hidden');
-		}
+		orgSection.classList.remove('hidden');
 	}
 	const githubOnlySections = document.querySelectorAll('.githubOnlySection');
 	githubOnlySections.forEach((el) => {
-		if (platform === 'gitlab') {
-			el.classList.add('hidden');
-		} else {
+		if (platforms.includes('github')) {
 			el.classList.remove('hidden');
+		} else {
+			el.classList.add('hidden');
 		}
 	});
 	const gitlabOnlySections = document.querySelectorAll('.gitlabOnlySection');
 	gitlabOnlySections.forEach((el) => {
-		if (platform === 'github') {
-			el.classList.add('hidden');
-		} else {
+		if (platforms.includes('gitlab')) {
 			el.classList.remove('hidden');
+		} else {
+			el.classList.add('hidden');
 		}
 	});
-}
+	const codebergOnlySections = document.querySelectorAll('.codebergOnlySection');
+	codebergOnlySections.forEach((el) => {
+		if (platforms.includes('codeberg')) {
+			el.classList.remove('hidden');
+		} else {
+			el.classList.add('hidden');
+		}
+	});
 
-platformSelect.addEventListener('change', () => {
-	const platform = platformSelect.value;
-	chrome?.storage.local.set({ platform });
-	const platformUsername = document.getElementById('platformUsername');
-	if (platformUsername) {
-		const currentPlatform = platformSelect.value === 'github' ? 'gitlab' : 'github'; // Get the platform we're switching from
-		const currentUsername = platformUsername.value;
-		if (currentUsername.trim()) {
-			chrome?.storage.local.set({ [`${currentPlatform}Username`]: currentUsername });
+	const githubGitlabOnlySections = document.querySelectorAll('.githubGitlabOnlySection');
+	githubGitlabOnlySections.forEach((el) => {
+		if (platforms.includes('github') || platforms.includes('gitlab')) {
+			el.classList.remove('hidden');
+		} else {
+			el.classList.add('hidden');
+		}
+	});
+
+	const githubGitlabCodebergOnlySections = document.querySelectorAll('.githubGitlabCodebergOnlySection');
+	githubGitlabCodebergOnlySections.forEach((el) => {
+		if (platforms.includes('github') || platforms.includes('gitlab') || platforms.includes('codeberg')) {
+			el.classList.remove('hidden');
+		} else {
+			el.classList.add('hidden');
+		}
+	});
+
+	const tokenWarningShowCommits = document.getElementById('tokenWarningForShowCommits');
+	if (tokenWarningShowCommits) {
+		const span = tokenWarningShowCommits.querySelector('span');
+		if (span) {
+			if (primaryPlatform === 'gitlab') {
+				span.setAttribute('data-i18n', 'tokenRequiredShowCommitsWarningGitLab');
+			} else if (primaryPlatform === 'codeberg') {
+				span.setAttribute('data-i18n', 'tokenRequiredShowCommitsWarningCodeberg');
+			} else {
+				span.setAttribute('data-i18n', 'tokenRequiredShowCommitsWarning');
+			}
+			const key = span.getAttribute('data-i18n');
+			const message = browser.i18n.getMessage(key);
+			if (message) {
+				span.textContent = message;
+			}
 		}
 	}
 
-	chrome?.storage.local.get([`${platform}Username`], (result) => {
-		if (platformUsername) {
-			platformUsername.value = result[`${platform}Username`] || '';
+	const showCommitsTooltip = document.querySelector(
+		'[data-i18n="showCommitsTooltip"], [data-i18n="showCommitsTooltipGitLab"], [data-i18n="showCommitsTooltipCodeberg"]',
+	);
+	if (showCommitsTooltip) {
+		if (primaryPlatform === 'gitlab') {
+			showCommitsTooltip.setAttribute('data-i18n', 'showCommitsTooltipGitLab');
+		} else if (primaryPlatform === 'codeberg') {
+			showCommitsTooltip.setAttribute('data-i18n', 'showCommitsTooltipCodeberg');
+		} else {
+			showCommitsTooltip.setAttribute('data-i18n', 'showCommitsTooltip');
 		}
-	});
+		const key = showCommitsTooltip.getAttribute('data-i18n');
+		const message = browser.i18n.getMessage(key);
+		if (message) {
+			showCommitsTooltip.textContent = message;
+		}
+	}
 
-	updatePlatformUI(platform);
-});
+	const nextPlansTooltip = document.querySelector(
+		'[data-i18n="includeNextPlansTooltip"], [data-i18n="includeNextPlansTooltipCodeberg"], [data-i18n="includeNextPlansTooltipGitLab"]',
+	);
+	if (nextPlansTooltip) {
+		if (primaryPlatform === 'codeberg') {
+			nextPlansTooltip.setAttribute('data-i18n', 'includeNextPlansTooltipCodeberg');
+		} else if (primaryPlatform === 'gitlab') {
+			nextPlansTooltip.setAttribute('data-i18n', 'includeNextPlansTooltipGitLab');
+		} else {
+			nextPlansTooltip.setAttribute('data-i18n', 'includeNextPlansTooltip');
+		}
+		const key = nextPlansTooltip.getAttribute('data-i18n');
+		const message = browser.i18n.getMessage(key);
+		if (message) {
+			nextPlansTooltip.textContent = message;
+		}
+	}
+
+	const tokenWarningForNextPlans = document.getElementById('tokenWarningForNextPlans');
+	if (tokenWarningForNextPlans) {
+		const span = tokenWarningForNextPlans.querySelector('span');
+		if (span) {
+			if (primaryPlatform === 'codeberg') {
+				span.setAttribute('data-i18n', 'tokenRequiredNextPlansWarningCodeberg');
+			} else if (primaryPlatform === 'gitlab') {
+				span.setAttribute('data-i18n', 'tokenRequiredNextPlansWarningGitLab');
+			} else {
+				span.setAttribute('data-i18n', 'tokenRequiredNextPlansWarning');
+			}
+			const key = span.getAttribute('data-i18n');
+			const message = browser.i18n.getMessage(key);
+			if (message) {
+				span.textContent = message;
+			}
+		}
+	}
+	checkTokenForNextPlans({ showWarning: false, persistState: true });
+	triggerNextPlansReload();
+	const repoFilterTooltip = document.querySelector(
+		'[data-i18n="repoFilterTooltip"], [data-i18n="repoFilterTooltipGitLab"]',
+	);
+	if (repoFilterTooltip) {
+		if (primaryPlatform === 'gitlab') {
+			repoFilterTooltip.setAttribute('data-i18n', 'repoFilterTooltipGitLab');
+		} else {
+			repoFilterTooltip.setAttribute('data-i18n', 'repoFilterTooltip');
+		}
+		const key = repoFilterTooltip.getAttribute('data-i18n');
+		const message = browser.i18n.getMessage(key);
+		if (message) {
+			repoFilterTooltip.innerHTML = sanitizeHtml(message);
+		}
+	}
+}
 
 const customDropdown = document.getElementById('customPlatformDropdown');
 const dropdownBtn = document.getElementById('platformDropdownBtn');
@@ -1441,121 +2740,344 @@ const dropdownList = document.getElementById('platformDropdownList');
 const dropdownSelected = document.getElementById('platformDropdownSelected');
 const platformSelectHidden = document.getElementById('platformSelect');
 
-function setPlatformDropdown(value) {
-	if (value === 'gitlab') {
-		dropdownSelected.innerHTML = '<i class="fab fa-gitlab mr-2"></i> GitLab';
-	} else {
-		dropdownSelected.innerHTML = '<i class="fab fa-github mr-2"></i> GitHub';
+function buildScrumSubjectFromPopup() {
+	const projectName = document.getElementById('projectName')?.value?.trim() || '';
+	const now = new Date();
+	const dateCode =
+		String(now.getFullYear()) + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0');
+
+	return `[Scrum]${projectName ? ' - ' + projectName : ''} - ${dateCode}`;
+}
+function renderPlatformDropdownSelected(platforms) {
+	if (!dropdownSelected) return;
+	const platformList = Array.isArray(platforms) ? platforms : [];
+
+	dropdownSelected.replaceChildren();
+
+	if (platformList.length === 0) {
+		const placeholder = document.createElement('span');
+		placeholder.className = 'text-gray-500 text-sm';
+		placeholder.setAttribute('data-i18n', 'selectPlatformPlaceholder');
+		placeholder.textContent = browser?.i18n?.getMessage?.('selectPlatformPlaceholder') || 'Select Platform';
+		dropdownSelected.appendChild(placeholder);
+		return;
 	}
 
-	const platformUsername = document.getElementById('platformUsername');
-	if (platformUsername) {
-		const currentPlatform = platformSelectHidden.value;
-		const currentUsername = platformUsername.value;
-		if (currentUsername.trim()) {
-			chrome?.storage.local.set({ [`${currentPlatform}Username`]: currentUsername });
-		}
-	}
+	const wrapper = document.createElement('span');
+	wrapper.className = 'flex items-center flex-wrap gap-2';
 
-	platformSelectHidden.value = value;
-	chrome?.storage.local.set({ platform: value });
+	platformList.forEach((p) => {
+		const tag = document.createElement('span');
+		tag.className = 'platform-selected-tag inline-flex items-center gap-2';
 
-	chrome?.storage.local.get([`${value}Username`], (result) => {
-		if (platformUsername) {
-			platformUsername.value = result[`${value}Username`] || '';
+		if (p === 'gitlab') {
+			const icon = document.createElement('i');
+			icon.className = 'fab fa-gitlab text-sm';
+			const label = document.createElement('span');
+			label.textContent = 'GitLab';
+			tag.appendChild(icon);
+			tag.appendChild(label);
+		} else if (p === 'codeberg') {
+			const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+			svg.setAttribute('role', 'img');
+			svg.setAttribute('viewBox', '0 0 24 24');
+			svg.style.width = '14px';
+			svg.style.height = '14px';
+			svg.style.display = 'inline-block';
+			svg.style.verticalAlign = 'middle';
+			svg.style.fill = 'currentColor';
+			svg.style.flexShrink = '0';
+
+			const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+			title.textContent = 'Codeberg';
+			svg.appendChild(title);
+
+			const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+			path.setAttribute(
+				'd',
+				'M11.999.747A11.974 11.974 0 0 0 0 12.75c0 2.254.635 4.465 1.833 6.376L11.837 6.19c.072-.092.251-.092.323 0l4.178 5.402h-2.992l.065.239h3.113l.882 1.138h-3.674l.103.374h3.86l.777 1.003h-4.358l.135.483h4.593l.695.894h-5.038l.165.589h5.326l.609.785h-5.717l.182.65h6.038l.562.727h-6.397l.183.65h6.717A12.003 12.003 0 0 0 24 12.75 11.977 11.977 0 0 0 11.999.747zm3.654 19.104.182.65h5.326c.173-.204.353-.433.513-.65zm.385 1.377.18.65h3.563c.233-.198.485-.428.712-.65zm.383 1.377.182.648h1.203c.356-.204.685-.412 1.042-.648z',
+			);
+			svg.appendChild(path);
+
+			const label = document.createElement('span');
+			label.textContent = 'Codeberg';
+			tag.appendChild(svg);
+			tag.appendChild(label);
+		} else if (p === 'github') {
+			const icon = document.createElement('i');
+			icon.className = 'fab fa-github text-sm';
+			const label = document.createElement('span');
+			label.textContent = 'GitHub';
+			tag.appendChild(icon);
+			tag.appendChild(label);
 		}
+
+		wrapper.appendChild(tag);
 	});
 
-	updatePlatformUI(value);
+	dropdownSelected.appendChild(wrapper);
 }
 
-dropdownBtn.addEventListener('click', (e) => {
-	e.stopPropagation();
-	customDropdown.classList.toggle('open');
-	dropdownList.classList.toggle('hidden');
-});
+function updateDropdownCheckboxes(platforms) {
+	const platformList = Array.isArray(platforms) ? platforms : [];
+	['github', 'gitlab', 'codeberg'].forEach((p) => {
+		const cb = document.getElementById(`platformCheck-${p}`);
+		if (cb) {
+			cb.checked = platformList.includes(p);
+		}
+	});
+}
 
-dropdownList.querySelectorAll('li').forEach((item) => {
-	item.addEventListener('click', function (e) {
-		const newPlatform = this.getAttribute('data-value');
-		const currentPlatform = platformSelectHidden.value;
+function updateSettingsPlatformCheckboxes(platforms) {
+	const platformList = Array.isArray(platforms) ? platforms : [];
+	['github', 'gitlab', 'codeberg'].forEach((p) => {
+		const cb = document.getElementById(`settingsPlatformCheck-${p}`);
+		if (cb) {
+			cb.checked = platformList.includes(p);
+		}
+	});
+}
 
-		if (newPlatform !== currentPlatform) {
-			const platformUsername = document.getElementById('platformUsername');
-			if (platformUsername) {
-				const currentUsername = platformUsername.value;
-				if (currentUsername.trim()) {
-					chrome?.storage.local.set({ [`${currentPlatform}Username`]: currentUsername });
-				}
+function updateDropdownUsernameVisibility(platforms) {
+	const platformList = Array.isArray(platforms) ? platforms : [];
+	['github', 'gitlab', 'codeberg'].forEach((p) => {
+		const container = document.getElementById(`dropdown-${p}UsernameContainer`);
+		if (container) {
+			if (platformList.includes(p)) {
+				container.classList.remove('hidden');
+			} else {
+				container.classList.add('hidden');
 			}
 		}
-
-		setPlatformDropdown(newPlatform);
-		customDropdown.classList.remove('open');
-		dropdownList.classList.add('hidden');
 	});
-});
+}
+
+function setupDropdownUsernameSync() {
+	['github', 'gitlab', 'codeberg'].forEach((platform) => {
+		const dropdownInput = document.getElementById(`dropdown-${platform}Username`);
+		const settingsInput = document.getElementById(`${platform}Username`);
+		const container = document.getElementById(`dropdown-${platform}UsernameContainer`);
+
+		if (!dropdownInput) return;
+
+		// Prevent clicking or typing inside the dropdown input/container from toggling platform selection
+		dropdownInput.addEventListener('click', (e) => e.stopPropagation());
+		dropdownInput.addEventListener('mousedown', (e) => e.stopPropagation());
+		dropdownInput.addEventListener('keydown', (e) => {
+			e.stopPropagation();
+			if (e.key === 'Enter') {
+				e.preventDefault();
+				const genBtn = document.getElementById('generateReport');
+				if (genBtn && !genBtn.disabled) {
+					genBtn.click();
+				}
+			}
+		});
+
+		if (container) {
+			container.addEventListener('click', (e) => e.stopPropagation());
+			container.addEventListener('mousedown', (e) => e.stopPropagation());
+		}
+
+		// Sync from dropdown input to settings input and storage
+		dropdownInput.addEventListener('input', () => {
+			const val = dropdownInput.value;
+			if (settingsInput) {
+				settingsInput.value = val;
+				settingsInput.classList.remove('input-error');
+			}
+			dropdownInput.classList.remove('input-error');
+			browser.storage.local.set({ [`${platform}Username`]: val });
+
+			const platformUsername = document.getElementById('platformUsername');
+			if (platformUsername && (lastPlatform === platform || platformSelectHidden?.value === platform)) {
+				platformUsername.value = val;
+			}
+			window.updateGenerateButtonState && window.updateGenerateButtonState();
+		});
+
+		// Sync from settings input to dropdown input
+		if (settingsInput && !settingsInput.dataset.dropdownSyncBound) {
+			settingsInput.addEventListener('input', () => {
+				const val = settingsInput.value;
+				dropdownInput.value = val;
+				dropdownInput.classList.remove('input-error');
+				browser.storage.local.set({ [`${platform}Username`]: val });
+				const platformUsername = document.getElementById('platformUsername');
+				if (platformUsername && (lastPlatform === platform || platformSelectHidden?.value === platform)) {
+					platformUsername.value = val;
+				}
+				window.updateGenerateButtonState && window.updateGenerateButtonState();
+			});
+			settingsInput.dataset.dropdownSyncBound = 'true';
+		}
+	});
+}
+
+function setSelectedPlatforms(platforms) {
+	const platformList = Array.isArray(platforms) ? platforms : [];
+	const primaryPlatform = platformList[0] || '';
+
+	if (platformSelectHidden) {
+		platformSelectHidden.value = primaryPlatform;
+	}
+	lastPlatform = primaryPlatform;
+
+	const dropdownBtn = document.getElementById('platformDropdownBtn');
+	if (dropdownBtn && platformList.length > 0) {
+		dropdownBtn.classList.remove('input-error');
+	}
+
+	renderPlatformDropdownSelected(platformList);
+	updateDropdownCheckboxes(platformList);
+	updateSettingsPlatformCheckboxes(platformList);
+	updateDropdownUsernameVisibility(platformList);
+	updatePlatformUI(platformList);
+
+	browser.storage.local
+		.set({
+			selectedPlatforms: platformList,
+			platform: primaryPlatform,
+		})
+		.then(() => {
+			const scrumReport = document.getElementById('scrumReport');
+			if (scrumReport) scrumReport.textContent = '';
+			window.updateCopyButtonState?.();
+
+			const generateBtn = document.getElementById('generateReport');
+			if (typeof bootstrapScrumReportOnPopupLoad === 'function') {
+				bootstrapScrumReportOnPopupLoad(generateBtn);
+			}
+			window.updateGenerateButtonState && window.updateGenerateButtonState();
+		});
+}
+
+if (dropdownBtn && customDropdown && dropdownList) {
+	dropdownBtn.addEventListener('click', (e) => {
+		e.stopPropagation();
+		dropdownBtn.classList.remove('input-error');
+		customDropdown.classList.toggle('open');
+		dropdownList.classList.toggle('hidden');
+	});
+}
+
+if (dropdownList) {
+	dropdownList.querySelectorAll('li').forEach((item) => {
+		item.addEventListener('click', (e) => {
+			e.stopPropagation();
+			const platformClicked = item.getAttribute('data-value');
+			browser.storage.local.get(['selectedPlatforms', 'platform']).then((result) => {
+				let currentPlatforms = result.selectedPlatforms;
+				if (!Array.isArray(currentPlatforms)) {
+					currentPlatforms = result.platform ? [result.platform] : [];
+				}
+
+				const isSelecting = !currentPlatforms.includes(platformClicked);
+				let nextPlatforms;
+				if (currentPlatforms.includes(platformClicked)) {
+					nextPlatforms = currentPlatforms.filter((p) => p !== platformClicked);
+				} else {
+					nextPlatforms = [...currentPlatforms, platformClicked];
+				}
+
+				setSelectedPlatforms(nextPlatforms);
+
+				if (isSelecting) {
+					setTimeout(() => {
+						const inp = document.getElementById(`dropdown-${platformClicked}Username`);
+						if (inp && !inp.value.trim()) {
+							inp.focus();
+						}
+					}, 50);
+				}
+			});
+		});
+	});
+	setupDropdownUsernameSync();
+}
 
 document.addEventListener('click', (e) => {
-	if (!customDropdown.contains(e.target)) {
+	if (customDropdown && dropdownList && !customDropdown.contains(e.target)) {
 		customDropdown.classList.remove('open');
 		dropdownList.classList.add('hidden');
 	}
 });
 
 // Keyboard navigation
-platformDropdownBtn.addEventListener('keydown', (e) => {
-	if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
-		e.preventDefault();
-		customDropdown.classList.add('open');
-		dropdownList.classList.remove('hidden');
-		dropdownList.querySelector('li').focus();
-	}
-});
-dropdownList.querySelectorAll('li').forEach((item, idx, arr) => {
-	item.setAttribute('tabindex', '0');
-	item.addEventListener('keydown', function (e) {
-		if (e.key === 'ArrowDown') {
+const platformDropdownBtn = document.getElementById('platformDropdownBtn');
+if (platformDropdownBtn && customDropdown && dropdownList) {
+	platformDropdownBtn.addEventListener('keydown', (e) => {
+		if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
 			e.preventDefault();
-			(arr[idx + 1] || arr[0]).focus();
-		} else if (e.key === 'ArrowUp') {
-			e.preventDefault();
-			(arr[idx - 1] || arr[arr.length - 1]).focus();
-		} else if (e.key === 'Enter' || e.key === ' ') {
-			e.preventDefault();
-			const newPlatform = this.getAttribute('data-value');
-			const currentPlatform = platformSelectHidden.value;
-
-			// Save current username for current platform before switching
-			if (newPlatform !== currentPlatform) {
-				const platformUsername = document.getElementById('platformUsername');
-				if (platformUsername) {
-					const currentUsername = platformUsername.value;
-					if (currentUsername.trim()) {
-						chrome?.storage.local.set({ [`${currentPlatform}Username`]: currentUsername });
-					}
-				}
-			}
-
-			setPlatformDropdown(newPlatform);
-			customDropdown.classList.remove('open');
-			dropdownList.classList.add('hidden');
-			dropdownBtn.focus();
+			customDropdown.classList.add('open');
+			dropdownList.classList.remove('hidden');
+			const firstLi = dropdownList.querySelector('li');
+			if (firstLi) firstLi.focus();
 		}
 	});
+}
+if (dropdownList && customDropdown && dropdownBtn) {
+	dropdownList.querySelectorAll('li').forEach((item, idx, arr) => {
+		item.setAttribute('tabindex', '0');
+		item.addEventListener('keydown', (e) => {
+			if (e.key === 'ArrowDown') {
+				e.preventDefault();
+				(arr[idx + 1] || arr[0]).focus();
+			} else if (e.key === 'ArrowUp') {
+				e.preventDefault();
+				(arr[idx - 1] || arr[arr.length - 1]).focus();
+			} else if (e.key === 'Enter' || e.key === ' ') {
+				e.preventDefault();
+				item.click();
+			} else if (e.key === 'Escape') {
+				customDropdown.classList.remove('open');
+				dropdownList.classList.add('hidden');
+				dropdownBtn.focus();
+			}
+		});
+	});
+}
+
+// On load, restore platforms from storage
+browser.storage.local.get(['selectedPlatforms', 'platform']).then((result) => {
+	let platforms = result.selectedPlatforms;
+	if (!Array.isArray(platforms)) {
+		platforms = result.platform ? [result.platform] : [];
+	}
+	const primaryPlatform = platforms[0] || '';
+	if (platformSelectHidden) {
+		platformSelectHidden.value = primaryPlatform;
+	}
+	lastPlatform = primaryPlatform;
+	renderPlatformDropdownSelected(platforms);
+	updateDropdownCheckboxes(platforms);
+	updateSettingsPlatformCheckboxes(platforms);
+	updateDropdownUsernameVisibility(platforms);
+	updatePlatformUI(platforms);
 });
 
-// On load, restore platform from storage
-chrome?.storage.local.get(['platform'], (result) => {
-	const platform = result.platform || 'github';
-	// Just update the UI without clearing username when restoring from storage
-	if (platform === 'gitlab') {
-		dropdownSelected.innerHTML = '<i class="fab fa-gitlab mr-2"></i> GitLab';
-	} else {
-		dropdownSelected.innerHTML = '<i class="fab fa-github mr-2"></i> GitHub';
+// Settings page circular platform checkboxes change listeners
+['github', 'gitlab', 'codeberg'].forEach((platform) => {
+	const cb = document.getElementById(`settingsPlatformCheck-${platform}`);
+	if (cb) {
+		cb.addEventListener('change', () => {
+			browser.storage.local.get(['selectedPlatforms', 'platform']).then((result) => {
+				let currentPlatforms = result.selectedPlatforms;
+				if (!Array.isArray(currentPlatforms)) {
+					currentPlatforms = result.platform ? [result.platform] : [];
+				}
+
+				let nextPlatforms;
+				if (cb.checked) {
+					nextPlatforms = currentPlatforms.includes(platform) ? currentPlatforms : [...currentPlatforms, platform];
+				} else {
+					nextPlatforms = currentPlatforms.filter((p) => p !== platform);
+				}
+
+				setSelectedPlatforms(nextPlatforms);
+			});
+		});
 	}
-	platformSelectHidden.value = platform;
-	updatePlatformUI(platform);
 });
 
 // Tooltip bubble
@@ -1607,11 +3129,12 @@ document.querySelectorAll('input[name="timeframe"]').forEach((radio) => {
 
 			const startDateInput = document.getElementById('startingDate');
 			const endDateInput = document.getElementById('endingDate');
-			startDateInput.readOnly = false;
-			endDateInput.readOnly = false;
+			if (startDateInput) startDateInput.readOnly = false;
+			if (endDateInput) endDateInput.readOnly = false;
 
-			chrome?.storage.local.set({
+			browser.storage.local.set({
 				yesterdayContribution: false,
+				weeklyContribution: false,
 				selectedTimeframe: null,
 			});
 		} else {
@@ -1634,7 +3157,7 @@ document.querySelectorAll('input[name="timeframe"]').forEach((radio) => {
 				e.stopImmediatePropagation();
 				const href = target.getAttribute('href');
 				if (href && href.startsWith('http')) {
-					chrome?.tabs.create({ url: href });
+					browser.tabs.create({ url: href });
 				}
 				return false;
 			}
@@ -1645,64 +3168,90 @@ document.querySelectorAll('input[name="timeframe"]').forEach((radio) => {
 
 // refresh cache button
 
-document.getElementById('refreshCache').addEventListener('click', async function () {
-	const originalText = this.innerHTML;
+{
+	const localRefreshCacheBtn = document.getElementById('refreshCache');
+	if (localRefreshCacheBtn) {
+		localRefreshCacheBtn.addEventListener('click', async function () {
+			const originalText = this.innerHTML;
 
-	this.classList.add('loading');
-	this.innerHTML = `<i class="fa fa-refresh fa-spin"></i><span>${chrome?.i18n.getMessage('refreshingButton')}</span>`;
-	this.disabled = true;
+			this.classList.add('loading');
+			this.innerHTML = `<i class="fa fa-refresh fa-spin"></i><span>${browser.i18n.getMessage('refreshingButton')}</span>`;
+			this.disabled = true;
 
-	try {
-		// Determine platform
-		let platform = 'github';
-		try {
-			const items = await new Promise((resolve) => {
-				chrome?.storage.local.get(['platform'], resolve);
-			});
-			platform = items.platform || 'github';
-		} catch (e) {}
+			try {
+				// Clear all caches
+				const keysToRemove = ['githubCache', 'repoCache', 'gitlabRepoCache', 'gitlabCache', 'codebergCache'];
+				await browser.storage.local.remove(keysToRemove);
 
-		// Clear all caches
-		const keysToRemove = ['githubCache', 'repoCache', 'gitlabCache'];
-		await new Promise((resolve) => {
-			chrome?.storage.local.remove(keysToRemove, resolve);
+				// Clear in-memory cache for all active platforms
+				const items = await browser.storage.local.get(['platform', 'selectedPlatforms']);
+				const platforms = Array.isArray(items.selectedPlatforms)
+					? items.selectedPlatforms
+					: items.platform
+						? [items.platform]
+						: [];
+				for (const p of platforms) {
+					const helper = window.PlatformRegistry?.get(p);
+					if (helper && typeof helper.forceDataRefresh === 'function') {
+						await helper.forceDataRefresh();
+					} else {
+						const fallbackFn =
+							p === 'gitlab'
+								? window.forceGitlabDataRefresh
+								: p === 'codeberg'
+									? window.forceCodebergDataRefresh
+									: window.forceGithubDataRefresh;
+						if (typeof fallbackFn === 'function') {
+							await fallbackFn();
+						}
+					}
+				}
+
+				// Clear Next Plans cache and fetch them again
+				localStorage.removeItem('nextPlansCache');
+				if (window.loadAssignedIssues) {
+					window.loadAssignedIssues();
+				}
+
+				// Clear the scrum report
+				const scrumReport = document.getElementById('scrumReport');
+				if (scrumReport) {
+					scrumReport.dataset.copyPlaceholder = 'true';
+					scrumReport.innerHTML = `<p style="text-align: center; color: #666; padding: 20px;">${browser.i18n.getMessage('cacheClearedMessage')}</p>`;
+					window.updateCopyButtonState?.();
+				}
+
+				if (typeof availableRepos !== 'undefined') {
+					availableRepos = [];
+				}
+
+				const repoStatus = document.getElementById('repoStatus');
+				if (repoStatus) {
+					repoStatus.textContent = '';
+				}
+
+				this.innerHTML = `<i class="fa fa-check"></i><span>${browser.i18n.getMessage('cacheClearedButton')}</span>`;
+				this.classList.remove('loading');
+
+				// Do NOT trigger report generation automatically
+
+				setTimeout(() => {
+					this.innerHTML = originalText;
+					this.disabled = false;
+				}, 2000);
+			} catch (error) {
+				console.error('Cache clear failed:', error);
+				this.innerHTML = `<i class="fa fa-exclamation-triangle"></i><span>${browser.i18n.getMessage('cacheClearFailed')}</span>`;
+				this.classList.remove('loading');
+
+				setTimeout(() => {
+					this.innerHTML = originalText;
+					this.disabled = false;
+				}, 3000);
+			}
 		});
-
-		// Clear the scrum report
-		const scrumReport = document.getElementById('scrumReport');
-		if (scrumReport) {
-			scrumReport.innerHTML = `<p style="text-align: center; color: #666; padding: 20px;">${chrome?.i18n.getMessage('cacheClearedMessage')}</p>`;
-		}
-
-		if (typeof availableRepos !== 'undefined') {
-			availableRepos = [];
-		}
-
-		const repoStatus = document.getElementById('repoStatus');
-		if (repoStatus) {
-			repoStatus.textContent = '';
-		}
-
-		this.innerHTML = `<i class="fa fa-check"></i><span>${chrome?.i18n.getMessage('cacheClearedButton')}</span>`;
-		this.classList.remove('loading');
-
-		// Do NOT trigger report generation automatically
-
-		setTimeout(() => {
-			this.innerHTML = originalText;
-			this.disabled = false;
-		}, 2000);
-	} catch (error) {
-		console.error('Cache clear failed:', error);
-		this.innerHTML = `<i class="fa fa-exclamation-triangle"></i><span>${chrome?.i18n.getMessage('cacheClearFailed')}</span>`;
-		this.classList.remove('loading');
-
-		setTimeout(() => {
-			this.innerHTML = originalText;
-			this.disabled = false;
-		}, 3000);
 	}
-});
+}
 
 function toggleRadio(radio) {
 	const startDateInput = document.getElementById('startingDate');
@@ -1711,94 +3260,141 @@ function toggleRadio(radio) {
 	console.log('Toggling radio:', radio.id);
 
 	if (radio.id === 'yesterdayContribution') {
-		startDateInput.value = getYesterday();
-		endDateInput.value = getToday();
+		if (startDateInput) startDateInput.value = getYesterday();
+		if (endDateInput) endDateInput.value = getToday();
+	} else if (radio.id === 'weeklyContribution') {
+		if (startDateInput) startDateInput.value = getWeekAgo();
+		if (endDateInput) endDateInput.value = getToday();
 	}
 
-	startDateInput.readOnly = endDateInput.readOnly = true;
+	if (startDateInput) startDateInput.readOnly = true;
+	if (endDateInput) endDateInput.readOnly = true;
 
-	chrome?.storage.local.set(
-		{
-			startingDate: startDateInput.value,
-			endingDate: endDateInput.value,
-			yesterdayContribution: radio.id === 'yesterdayContribution',
-			selectedTimeframe: radio.id,
-			githubCache: null, // Clear cache to force new fetch
-		},
-		() => {
-			console.log('State saved, dates:', {
-				start: startDateInput.value,
-				end: endDateInput.value,
+	if (startDateInput && endDateInput) {
+		browser.storage.local
+			.set({
+				startingDate: startDateInput.value,
+				endingDate: endDateInput.value,
+				yesterdayContribution: radio.id === 'yesterdayContribution',
+				weeklyContribution: radio.id === 'weeklyContribution',
+				selectedTimeframe: radio.id,
+				githubCache: null, // Clear cache to force new fetch
+			})
+			.then(() => {
+				console.log('State saved, dates:', {
+					start: startDateInput.value,
+					end: endDateInput.value,
+				});
+
+				triggerRepoFetchIfEnabled();
 			});
-
-			triggerRepoFetchIfEnabled();
-		},
-	);
+	} else {
+		browser.storage.local
+			.set({
+				yesterdayContribution: radio.id === 'yesterdayContribution',
+				weeklyContribution: radio.id === 'weeklyContribution',
+				selectedTimeframe: radio.id,
+				githubCache: null,
+			})
+			.then(() => {
+				triggerRepoFetchIfEnabled();
+			});
+	}
 }
 
 async function triggerRepoFetchIfEnabled() {
-	if (window.triggerRepoFetchIfEnabled) {
-		await window.triggerRepoFetchIfEnabled();
+	const storage = await browser.storage.local.get(['selectedPlatforms', 'platform']);
+	const platforms = Array.isArray(storage.selectedPlatforms)
+		? storage.selectedPlatforms
+		: storage.platform
+			? [storage.platform]
+			: [];
+	for (const p of platforms) {
+		const helper = window.PlatformRegistry?.get(p);
+		if (helper && helper.triggerRepoFetchIfEnabled) {
+			await helper.triggerRepoFetchIfEnabled();
+		}
 	}
 }
 
+// Keyboard shortcuts: Ctrl+G / Cmd+G to generate, Ctrl+Shift+Y / Cmd+Shift+Y to copy, Ctrl+Shift+M / Cmd+Shift+M to insert in email
+document.addEventListener('keydown', (e) => {
+	if (!document.hasFocus()) {
+		return;
+	}
+
+	const target = e.target;
+	const tagName = target?.tagName;
+	const editableAncestor = typeof target?.closest === 'function' ? target.closest('[contenteditable="true"]') : null;
+	const isFormField = tagName === 'INPUT' || tagName === 'TEXTAREA' || tagName === 'SELECT';
+	const isContentEditable = !!(editableAncestor || (target && target.isContentEditable));
+
+	if (isFormField || isContentEditable) {
+		return;
+	}
+
+	const key = (e.key || '').toLowerCase();
+	const modifier = isMacOS() ? e.metaKey : e.ctrlKey;
+
+	const generateBtn = document.getElementById('generateReport');
+	const copyBtn = document.getElementById('copyReport');
+	const insertEmailBtn = document.getElementById('insertInEmail');
+
+	if (modifier && !e.shiftKey && !e.altKey && key === 'g' && !e.repeat && generateBtn && !generateBtn.disabled) {
+		e.preventDefault();
+		showShortcutNotification('generatingReportNotification');
+		generateBtn._triggeredByShortcut = true;
+		generateBtn.click();
+	}
+
+	if (modifier && e.shiftKey && !e.altKey && key === 'y' && !e.repeat && copyBtn && !copyBtn.disabled) {
+		e.preventDefault();
+		showShortcutNotification('copyingReportNotification');
+		copyBtn._triggeredByShortcut = true;
+		copyBtn.click();
+	}
+
+	if (modifier && e.shiftKey && !e.altKey && key === 'm' && !e.repeat && insertEmailBtn && !insertEmailBtn.disabled) {
+		e.preventDefault();
+		showShortcutNotification('insertingInEmailNotification');
+		insertEmailBtn._triggeredByShortcut = true;
+		insertEmailBtn.click();
+	}
+});
+
 // Validate organization only when user is done typing (on blur)
-function validateOrgOnBlur(org) {
-	console.log('[Org Check] Checking organization on blur:', org);
-	fetch(`https://api.github.com/orgs/${org}`)
-		.then((res) => {
-			console.log('[Org Check] Response status for', org, ':', res.status);
-			if (res.status === 404) {
-				console.log('[Org Check] Organization not found on GitHub:', org);
-				const oldToast = document.getElementById('invalid-org-toast');
-				if (oldToast) oldToast.parentNode.removeChild(oldToast);
-				const toastDiv = document.createElement('div');
-				toastDiv.id = 'invalid-org-toast';
-				toastDiv.className = 'toast';
-				toastDiv.style.background = '#dc2626';
-				toastDiv.style.color = '#fff';
-				toastDiv.style.fontWeight = 'bold';
-				toastDiv.style.padding = '12px 24px';
-				toastDiv.style.borderRadius = '8px';
-				toastDiv.style.position = 'fixed';
-				toastDiv.style.top = '24px';
-				toastDiv.style.left = '50%';
-				toastDiv.style.transform = 'translateX(-50%)';
-				toastDiv.style.zIndex = '9999';
-				toastDiv.innerText = chrome?.i18n.getMessage('orgNotFoundMessage');
-				document.body.appendChild(toastDiv);
-				setTimeout(() => {
-					if (toastDiv.parentNode) toastDiv.parentNode.removeChild(toastDiv);
-				}, 3000);
-				return;
-			}
-			const oldToast = document.getElementById('invalid-org-toast');
-			if (oldToast) oldToast.parentNode.removeChild(oldToast);
-			console.log('[Org Check] Organisation exists on GitHub:', org);
-			chrome?.storage.local.remove(['githubCache', 'repoCache']);
-			triggerRepoFetchIfEnabled();
-		})
-		.catch((err) => {
-			console.log('[Org Check] Error validating organisation:', org, err);
-			const oldToast = document.getElementById('invalid-org-toast');
-			if (oldToast) oldToast.parentNode.removeChild(oldToast);
-			const toastDiv = document.createElement('div');
-			toastDiv.id = 'invalid-org-toast';
-			toastDiv.className = 'toast';
-			toastDiv.style.background = '#dc2626';
-			toastDiv.style.color = '#fff';
-			toastDiv.style.fontWeight = 'bold';
-			toastDiv.style.padding = '12px 24px';
-			toastDiv.style.borderRadius = '8px';
-			toastDiv.style.position = 'fixed';
-			toastDiv.style.top = '24px';
-			toastDiv.style.left = '50%';
-			toastDiv.style.transform = 'translateX(-50%)';
-			toastDiv.style.zIndex = '9999';
-			toastDiv.innerText = chrome?.i18n.getMessage('orgValidationErrorMessage');
-			document.body.appendChild(toastDiv);
-			setTimeout(() => {
-				if (toastDiv.parentNode) toastDiv.parentNode.removeChild(toastDiv);
-			}, 3000);
-		});
+function handleOrgInputBlurValidation(org) {
+	const helper = window.PlatformRegistry?.get('github');
+	if (helper && helper.validateOrgOnBlur) {
+		helper.validateOrgOnBlur(org);
+	}
 }
+
+// Rate Limit Warning banner management
+(function () {
+	let rateLimitTimeout;
+	const rateLimitWarning = document.getElementById('rateLimitWarning');
+	const closeRateLimitWarning = document.getElementById('closeRateLimitWarning');
+
+	if (rateLimitWarning && closeRateLimitWarning) {
+		closeRateLimitWarning.addEventListener('click', () => {
+			rateLimitWarning.classList.add('hidden');
+			if (rateLimitTimeout) {
+				clearTimeout(rateLimitTimeout);
+			}
+		});
+	}
+
+	window.showRateLimitWarning = function () {
+		const banner = document.getElementById('rateLimitWarning');
+		if (banner) {
+			banner.classList.remove('hidden');
+			if (rateLimitTimeout) {
+				clearTimeout(rateLimitTimeout);
+			}
+			rateLimitTimeout = setTimeout(() => {
+				banner.classList.add('hidden');
+			}, 6000); // 6 seconds
+		}
+	};
+})();
